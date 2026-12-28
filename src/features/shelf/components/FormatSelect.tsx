@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import "./FormatSelect.css";
+import "@/features/shelf/components/FormatSelect.css";
 
 interface FormatSelectProps {
   value: string;

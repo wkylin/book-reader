@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { InteractiveBook } from "@w.ui/wui-react/media";
 import type { BookPage } from "@w.ui/wui-react/media";
-import "./reader.css";
-import { imagePageUrls, isImageBook, type BookMeta, type ReaderPage } from "../../domain/book";
+import "@/features/reader/reader.css";
+import { imagePageUrls, isImageBook, type BookMeta, type ReaderPage } from "@/domain/book";
 
 function useObjectUrl(blob?: Blob) {
   const [resource, setResource] = useState<{ blob: Blob; url: string }>();

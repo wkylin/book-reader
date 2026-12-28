@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
-import { SUPPORTED_EXTENSIONS, type BookMeta } from "../../../domain/book";
-import { parseBookFile } from "../../../parsers";
-import { BookFilePicker } from "./BookFilePicker";
-import "./ImportModal.css";
+import { SUPPORTED_EXTENSIONS, type BookMeta } from "@/domain/book";
+import { parseBookFile } from "@/parsers";
+import { BookFilePicker } from "@/features/shelf/components/BookFilePicker";
+import "@/features/shelf/components/ImportModal.css";
 
 export const ImportModal: React.FC<{ onAdd: (book: BookMeta) => void; onClose: () => void }> = ({ onAdd, onClose }) => {
   const [loading, setLoading] = useState(false);

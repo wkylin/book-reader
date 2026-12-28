@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { readingLeafCount, type ReaderPage } from "../../domain/book";
-import { useReaderStore } from "../../store/readerStore";
-import { BookRenderer } from "./BookRenderer";
+import { readingLeafCount, type ReaderPage } from "@/domain/book";
+import { useReaderStore } from "@/store/readerStore";
+import { BookRenderer } from "@/features/reader/BookRenderer";
 
 const themeMap = {
   dark: { bg: "#0c0c0c", text: "#e2e2e2", paper: "#181818" },

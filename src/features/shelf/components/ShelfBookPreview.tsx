@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InteractiveBook } from "@w.ui/wui-react/media";
 import type { BookPage } from "@w.ui/wui-react/media";
-import type { BookMeta } from "../../../domain/book";
-import "./ShelfBookPreview.css";
+import type { BookMeta } from "@/domain/book";
+import "@/features/shelf/components/ShelfBookPreview.css";
 
 interface ShelfBookPreviewProps {
   book: BookMeta;

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { FileUp } from "lucide-react";
-import "./BookFilePicker.css";
+import "@/features/shelf/components/BookFilePicker.css";
 
 interface BookFilePickerProps {
   accept: string;

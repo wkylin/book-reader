@@ -1,8 +1,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Trash2 } from "lucide-react";
-import type { BookMeta } from "../../../domain/book";
-import { ShelfBookPreview } from "./ShelfBookPreview";
+import type { BookMeta } from "@/domain/book";
+import { ShelfBookPreview } from "@/features/shelf/components/ShelfBookPreview";
 
 export const ShelfBookCard: React.FC<{
   book: BookMeta;

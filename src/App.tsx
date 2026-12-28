@@ -1,8 +1,8 @@
 import { AnimatePresence } from "framer-motion";
-import { useLibraryPersistence } from "./app/useLibraryPersistence";
-import { ReadingView } from "./features/reader/ReadingView";
-import { ShelfView } from "./features/shelf/ShelfView";
-import { useReaderStore } from "./store/readerStore";
+import { useLibraryPersistence } from "@/app/useLibraryPersistence";
+import { ReadingView } from "@/features/reader/ReadingView";
+import { ShelfView } from "@/features/shelf/ShelfView";
+import { useReaderStore } from "@/store/readerStore";
 
 export default function App() {
   const view = useReaderStore((state) => state.view);

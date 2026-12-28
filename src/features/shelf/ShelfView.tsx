@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, Bookmark, LibraryBig, Plus, Search } from "lucide-react";
-import { useReaderStore } from "../../store/readerStore";
-import { FormatSelect } from "./components/FormatSelect";
-import { ImportModal } from "./components/ImportModal";
-import { ShelfBookCard } from "./components/ShelfBookCard";
-import "./shelf.css";
+import { useReaderStore } from "@/store/readerStore";
+import { FormatSelect } from "@/features/shelf/components/FormatSelect";
+import { ImportModal } from "@/features/shelf/components/ImportModal";
+import { ShelfBookCard } from "@/features/shelf/components/ShelfBookCard";
+import "@/features/shelf/shelf.css";
 
 export const ShelfView: React.FC = () => {
   const { library, openBook, addBook, removeBook } = useReaderStore();
