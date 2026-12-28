@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { BookMeta } from "../domain/book";
+import type { BookTransitionOrigin } from "../app/bookTransition";
 
 export interface ReaderSettings {
   theme: "dark" | "sepia" | "warm";
@@ -10,10 +11,11 @@ export interface ReaderSettings {
 interface ReaderStore {
   library: BookMeta[];
   activeBookId: string | null;
+  transitionOrigin: BookTransitionOrigin | null;
   view: "shelf" | "reading";
   settings: ReaderSettings;
   setLibrary: (books: BookMeta[]) => void;
-  openBook: (id: string) => void;
+  openBook: (id: string, origin?: BookTransitionOrigin | null) => void;
   closeBook: () => void;
   setProgress: (id: string, progress: number) => void;
   toggleBookmark: (id: string, page: number) => void;
@@ -27,11 +29,12 @@ export const useReaderStore = create<ReaderStore>()(
     (set) => ({
       library: [],
       activeBookId: null,
+      transitionOrigin: null,
       view: "shelf",
       settings: { theme: "warm", pageMargin: 24 },
       setLibrary: (library) => set({ library }),
-      openBook: (activeBookId) => set({ activeBookId, view: "reading" }),
-      closeBook: () => set({ view: "shelf", activeBookId: null }),
+      openBook: (activeBookId, transitionOrigin = null) => set({ activeBookId, transitionOrigin, view: "reading" }),
+      closeBook: () => set({ view: "shelf", activeBookId: null, transitionOrigin: null }),
       setProgress: (id, progress) => set((state) => ({
         library: state.library.map((book) => book.id === id ? { ...book, progress } : book),
       })),

@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
-    "@w.ui/wui-react": "^7.0.2",
+    "@w.ui/wui-react": "7.1.0",
     "antd": "^6.7.5",
     "clsx": "^2.1.1",
     "epubjs": "^0.3.93",

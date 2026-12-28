@@ -1,4 +1,3 @@
-import { AnimatePresence } from "framer-motion";
 import { useLibraryPersistence } from "@/app/useLibraryPersistence";
 import { ReadingView } from "@/features/reader/ReadingView";
 import { ShelfView } from "@/features/shelf/ShelfView";
@@ -6,6 +5,7 @@ import { useReaderStore } from "@/store/readerStore";
 
 export default function App() {
   const view = useReaderStore((state) => state.view);
+  const transitionOrigin = useReaderStore((state) => state.transitionOrigin);
   const { status, saveError, retryLoad, retrySave } = useLibraryPersistence();
 
   if (status === "loading") {
@@ -26,9 +26,11 @@ export default function App() {
 
   return (
     <div className="font-serif">
-      <AnimatePresence mode="wait">
-        {view === "shelf" ? <ShelfView key="shelf" /> : <ReadingView key="reading" />}
-      </AnimatePresence>
+      {/* Keep the shelf's 3D previews mounted while the reader covers them. */}
+      <div aria-hidden={view === "reading"} inert={view === "reading"}>
+        <ShelfView />
+      </div>
+      {view === "reading" && <ReadingView origin={transitionOrigin} />}
       {saveError && (
         <div role="alert" className="fixed bottom-4 left-4 z-100 rounded bg-red-950 p-3 text-sm text-red-100 shadow-lg">
           书架更改未能保存。<button type="button" onClick={retrySave} className="ml-3 underline">重试保存</button>

@@ -1,3 +1,30 @@
+.reading-book [class*="artworkImage--"]::after { background: none; }
+.reading-book [class*="artworkImage--"] img { object-fit: cover; object-position: center; }
+/* The component's narrow-screen page styles otherwise restore its default padding. */
+.reading-book [data-interactive-book-viewport] [class*="sheet--"] [data-book-media-layout="full"] { padding: 0; }
+
+.reader-transition-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  perspective: 1200px;
+  pointer-events: none;
+}
+.reader-transition-book {
+  position: relative;
+  perspective: 1000px;
+  height: min(56vh, 400px, 100vw);
+  max-width: 70vw;
+  aspect-ratio: 7 / 10;
+  overflow: hidden;
+  border-radius: 2px 5px 5px 2px;
+  background: #eae4d7;
+  box-shadow: -5px 10px 30px rgba(0, 0, 0, .3);
+}
+.reader-transition-book img { width: 100%; height: 100%; object-fit: cover; }
+
 .book-image-page {
   box-sizing: border-box;
   width: 100%;

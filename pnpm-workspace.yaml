@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@w.ui/wui-react@7.1.0'
