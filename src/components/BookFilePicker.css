@@ -1,0 +1,57 @@
+.book-file-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 25px 18px 22px;
+  border: 1px dashed rgba(166, 187, 156, .48);
+  border-radius: 8px;
+  background: rgba(166, 187, 156, .055);
+  text-align: center;
+  transition: border-color .18s ease, background .18s ease;
+}
+
+.book-file-picker--dragging {
+  border-color: #c4d2bb;
+  background: rgba(166, 187, 156, .15);
+}
+
+.book-file-picker--disabled { opacity: .65; }
+.book-file-picker__input { display: none; }
+.book-file-picker__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50% 50% 50% 5px;
+  background: rgba(166, 187, 156, .14);
+  color: #b9cfb1;
+}
+.book-file-picker__title { margin-top: 14px; color: #edf0e9; font-size: 15px; font-weight: 600; }
+.book-file-picker__hint { margin: 6px 0 16px; color: #aebdb7; font-size: 12px; line-height: 1.5; }
+.book-file-picker__button {
+  min-height: 38px;
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: #a6bb9c;
+  color: #192b29;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.book-file-picker__button:hover:not(:disabled) { background: #c4d2bb; }
+.book-file-picker__button:focus-visible { outline: 2px solid #d6bf83; outline-offset: 4px; }
+.book-file-picker__button:disabled { cursor: not-allowed; }
+.book-file-picker__filename {
+  max-width: 100%;
+  margin: 12px 0 0;
+  overflow: hidden;
+  color: #c4d2bb;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-file-picker { transition: none; }
+}
