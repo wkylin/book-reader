@@ -1,7 +1,8 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Trash2 } from "lucide-react";
+import { ArrowUpRight, Trash2 } from "lucide-react";
 import type { BookMeta } from "../../../domain/book";
+import { ShelfBookPreview } from "./ShelfBookPreview";
 
 export const ShelfBookCard: React.FC<{
   book: BookMeta;
@@ -15,19 +16,17 @@ export const ShelfBookCard: React.FC<{
       layoutId={`book-${book.id}`}
       className="library-book"
     >
-      <button type="button" className="library-book-open" onClick={onOpen} aria-label={`打开 ${book.title}`}>
-        <div className="library-book-cover">
-          <span className="library-book-spine" aria-hidden="true" />
-          <img className="library-book-cover-image" src={book.cover} alt="" />
+      <ShelfBookPreview book={book} onOpen={onOpen} />
+      <div className="library-book-details">
+        <div className="library-book-meta"><span className="library-book-format">{format.toUpperCase()}</span><span>{progress > 0 ? `已读 ${progress}%` : "未开始"}</span></div>
+        <div className="library-book-title" title={book.title}>{book.title}</div>
+        <div className="library-book-progress" aria-label={`阅读进度 ${progress}%`}>
+          <div className="library-book-progress-track"><div className="library-book-progress-fill" style={{ width: `${progress}%` }} /></div>
         </div>
-        <div className="library-book-details">
-          <div className="library-book-title" title={book.title}>{book.title}</div>
-          <div className="library-book-meta"><span>{format.toUpperCase()}</span><span>{progress > 0 ? `已读 ${progress}%` : "未开始"}</span></div>
-          <div className="library-book-progress" aria-label={`阅读进度 ${progress}%`}>
-            <div className="library-book-progress-track"><div className="library-book-progress-fill" style={{ width: `${progress}%` }} /></div>
-          </div>
-        </div>
-      </button>
+        <button type="button" className="library-book-open" onClick={onOpen} aria-label={`打开 ${book.title}`}>
+          打开阅读 <ArrowUpRight size={15} aria-hidden="true" />
+        </button>
+      </div>
       <button type="button" onClick={onRemove} className="library-book-remove" aria-label={`从书架移除 ${book.title}`} title="从书架移除"><Trash2 size={16} /></button>
     </motion.div>
   );

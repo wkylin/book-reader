@@ -53,9 +53,12 @@ export const ShelfView: React.FC = () => {
         </section>
         <section className="library-section" aria-labelledby="library-title">
           <div className="library-section-header">
-            <h2 id="library-title" className="library-section-title">
-              我的书架 <span className="library-section-count">{visibleBooks.length}</span>
-            </h2>
+            <div>
+              <h2 id="library-title" className="library-section-title">
+                我的书架 <span className="library-section-count">{visibleBooks.length}</span>
+              </h2>
+              <p className="library-section-hint">拖动书本，或切换视角看看封面。</p>
+            </div>
             <div className="library-tools">
               <label className="library-search">
                 <Search size={17} aria-hidden="true" />
