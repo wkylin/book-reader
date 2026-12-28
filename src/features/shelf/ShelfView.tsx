@@ -34,18 +34,6 @@ export const ShelfView: React.FC = () => {
             <div className="library-brand-subtitle">你的私人书房</div>
           </div>
         </div>
-        <div className="library-tools">
-          <label className="library-search">
-            <Search size={17} aria-hidden="true" />
-            <span className="sr-only">搜索书名</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索书名" />
-          </label>
-          <FormatSelect value={format} formats={formats} onChange={setFormat} />
-          <button type="button" onClick={() => setShowImport(true)} className="library-import" aria-label="导入书籍">
-            <Plus size={17} aria-hidden="true" />
-            <span className="library-import-label">导入<span className="library-import-label-suffix">书籍</span></span>
-          </button>
-        </div>
       </header>
       <main className="library-main">
         <section className="library-intro">
@@ -66,6 +54,18 @@ export const ShelfView: React.FC = () => {
                 我的书架 <span className="library-section-count">{visibleBooks.length}</span>
               </h2>
               <p className="library-section-hint">拖动书本，或切换视角看看封面。</p>
+            </div>
+            <div className="library-tools">
+              <label className="library-search">
+                <Search size={17} aria-hidden="true" />
+                <span className="sr-only">搜索书名</span>
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索书名" />
+              </label>
+              <FormatSelect value={format} formats={formats} onChange={setFormat} />
+              <button type="button" onClick={() => setShowImport(true)} className="library-import" aria-label="导入书籍">
+                <Plus size={17} aria-hidden="true" />
+                <span className="library-import-label">导入<span className="library-import-label-suffix">书籍</span></span>
+              </button>
             </div>
           </div>
           {visibleBooks.length > 0 ? (
