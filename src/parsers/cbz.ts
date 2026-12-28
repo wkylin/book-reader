@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import type { ParsedBook, ReaderPage } from "../bookTypes";
+import type { ParsedBook, ReaderPage } from "../domain/book";
 import { blobToDataUrl, makeCover, titleFromFilename } from "./text";
 
 const IMAGE_TYPES: Record<string, string> = {

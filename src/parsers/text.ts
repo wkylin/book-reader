@@ -1,4 +1,4 @@
-import type { ReaderPage } from "../bookTypes";
+import type { ReaderPage } from "../domain/book";
 
 const PAGE_CHARS = 900;
 

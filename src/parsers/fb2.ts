@@ -1,4 +1,4 @@
-import type { ParsedBook, ReaderPage } from "../bookTypes";
+import type { ParsedBook, ReaderPage } from "../domain/book";
 import { blobToDataUrl, makeCover, paginateText, titleFromFilename } from "./text";
 
 function decodeFb2(buffer: ArrayBuffer): string {

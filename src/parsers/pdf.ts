@@ -1,6 +1,6 @@
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import type { ParsedBook } from "../bookTypes";
+import type { ParsedBook } from "../domain/book";
 import { makeCover, titleFromFilename } from "./text";
 
 GlobalWorkerOptions.workerSrc = pdfWorker;

@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "typecheck": "tsc -b",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
     "preview": "vite preview"
   },
   "dependencies": {

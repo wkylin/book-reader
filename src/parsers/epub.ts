@@ -1,6 +1,6 @@
 import Epub from "epubjs";
 import type { Book, NavItem } from "epubjs";
-import type { ParsedBook, ReaderPage } from "../bookTypes";
+import type { ParsedBook, ReaderPage } from "../domain/book";
 import { makeCover, paginateText, titleFromFilename, urlToDataUrl } from "./text";
 
 function textFromElement(root: Element): string {

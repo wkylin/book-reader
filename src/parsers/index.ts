@@ -1,4 +1,4 @@
-import { fileExtension, type ParsedBook } from "../bookTypes";
+import { fileExtension, type ParsedBook } from "../domain/book";
 import { parseCbz } from "./cbz";
 import { parseEpub } from "./epub";
 import { parseFb2 } from "./fb2";

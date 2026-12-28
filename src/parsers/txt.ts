@@ -1,4 +1,4 @@
-import type { ParsedBook } from "../bookTypes";
+import type { ParsedBook } from "../domain/book";
 import { makeCover, paginateText, titleFromFilename } from "./text";
 
 export async function parseTxt(file: File): Promise<ParsedBook> {

@@ -161,7 +161,7 @@
   font: 12px/1 "Avenir Next", "PingFang SC", sans-serif;
 }
 .library-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.library-search, .library-filter {
+.library-search {
   min-height: 39px;
   border: 1px solid rgba(237, 240, 233, .22);
   border-radius: 5px;
@@ -174,8 +174,6 @@
 .library-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--shelf-paper); font: inherit; }
 .library-search input:focus-visible { outline: none; }
 .library-search input::placeholder { color: #a9b8b3; opacity: 1; }
-.library-filter { padding: 9px 30px 9px 12px; }
-.library-filter option { background: var(--shelf-ink); color: var(--shelf-paper); }
 
 .library-grid {
   display: grid;
@@ -324,41 +322,6 @@
   font-size: 11px;
   line-height: 1.6;
 }
-
-.import-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(8, 14, 19, .78);
-  backdrop-filter: blur(5px);
-}
-.import-dialog {
-  width: min(100%, 480px);
-  max-height: calc(100svh - 40px);
-  overflow-y: auto;
-  padding: clamp(22px, 5vw, 32px);
-  border: 1px solid #53615c;
-  border-radius: 12px;
-  background: #24313a;
-  box-shadow: 0 22px 80px rgba(0, 0, 0, .35);
-  color: #edf0e9;
-}
-.import-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
-.import-dialog-heading h3 { margin: 7px 0 0; font: 500 28px/1.2 "Songti SC", "STSong", Georgia, serif; }
-.import-dialog-eyebrow { color: #a6bb9c; font-size: 12px; letter-spacing: .08em; }
-.import-dialog-description { margin: 12px 0 24px; color: #bdc8c3; font-size: 13px; line-height: 1.7; }
-.import-dialog-close { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: #bdc8c3; cursor: pointer; }
-.import-dialog-close:hover { background: rgba(255, 255, 255, .08); color: #fff; }
-.import-dialog-status, .import-dialog-error { margin-top: 14px; font-size: 13px; line-height: 1.5; }
-.import-dialog-status { color: #d6bf83; }
-.import-dialog-error { color: #ffb8aa; }
-.import-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; color: #aebcb6; font-size: 11px; }
-.import-dialog-footer button { flex: none; padding: 8px 12px; border: 0; border-radius: 5px; background: transparent; color: #d8e0da; font-size: 13px; cursor: pointer; }
-.import-dialog-footer button:hover { background: rgba(255, 255, 255, .08); }
-.import-dialog :is(button, input):focus-visible { outline: 2px solid #d6bf83; outline-offset: 3px; }
 
 @media (hover: none) {
   .library-book-remove { opacity: 1; }
