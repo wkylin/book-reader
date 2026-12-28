@@ -21,12 +21,12 @@
 .library-shell button { cursor: pointer; }
 
 .library-topbar {
-  min-height: 78px;
+  min-height: 70px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 15px clamp(24px, 5vw, 80px);
+  padding: 12px clamp(24px, 5vw, 80px);
   border-bottom: 1px solid rgba(237, 240, 233, .12);
 }
 
@@ -86,6 +86,8 @@
   transform: translateY(-1px);
 }
 
+.library-import { min-height: 39px; flex: none; }
+
 .library-main {
   max-width: 1510px;
   margin: 0 auto;
@@ -96,29 +98,22 @@
   display: flex;
   align-items: end;
   justify-content: space-between;
-  gap: 32px;
-  padding: clamp(50px, 7vw, 100px) 0 clamp(42px, 5vw, 66px);
+  gap: 28px;
+  padding: clamp(32px, 3.5vw, 48px) 0 clamp(26px, 2.5vw, 36px);
   border-bottom: 1px solid rgba(237, 240, 233, .18);
-}
-
-.library-kicker {
-  margin: 0 0 17px;
-  color: var(--shelf-moss);
-  font-size: 12px;
-  letter-spacing: .1em;
 }
 
 .library-intro-title {
   margin: 0;
   font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
-  font-size: clamp(38px, 5vw, 68px);
+  font-size: clamp(32px, 3.5vw, 50px);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.2;
   letter-spacing: .03em;
 }
 
 .library-intro-copy {
-  margin: 18px 0 0;
+  margin: 10px 0 0;
   color: #bdc8c3;
   font-size: 14px;
   line-height: 1.8;
@@ -139,14 +134,14 @@
 }
 .library-stat-label { color: #b6c2bd; font-size: 12px; }
 
-.library-section { padding-top: 34px; }
+.library-section { padding-top: 26px; }
 .library-section-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 18px 24px;
-  margin-bottom: 28px;
+  margin-bottom: 22px;
 }
 .library-section-title {
   margin: 0;
@@ -161,7 +156,7 @@
   font: 12px/1 "Avenir Next", "PingFang SC", sans-serif;
 }
 .library-section-hint { margin: 7px 0 0; color: #b6c2bd; font-size: 12px; line-height: 1.5; }
-.library-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.library-tools { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .library-search {
   min-height: 39px;
   border: 1px solid rgba(237, 240, 233, .22);
@@ -170,7 +165,8 @@
   color: var(--shelf-paper);
   font: 13px "Avenir Next", "PingFang SC", sans-serif;
 }
-.library-search { display: flex; align-items: center; gap: 8px; width: min(240px, 100%); padding: 9px 12px; color: #a9b8b3; }
+.library-search { display: flex; flex: 1 1 240px; align-items: center; gap: 8px; width: 240px; min-width: 0; padding: 9px 12px; color: #a9b8b3; }
+.library-search svg { flex: none; }
 .library-search:focus-within { outline: 2px solid var(--shelf-gold); outline-offset: 4px; }
 .library-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--shelf-paper); font: inherit; }
 .library-search input:focus-visible { outline: none; }
@@ -305,11 +301,11 @@
   .library-book-remove { opacity: 1; }
 }
 @media (max-width: 640px) {
-  .library-topbar { min-height: 68px; padding-inline: 20px; }
+  .library-topbar { min-height: 0; flex-wrap: wrap; gap: 14px; padding: 14px 20px; }
+  .library-brand { flex-basis: 100%; }
   .library-main { padding-inline: 20px; }
-  .library-intro { align-items: flex-start; flex-direction: column; gap: 28px; padding: 46px 0 32px; }
-  .library-intro-title { font-size: 38px; }
-  .library-intro-copy { margin-top: 12px; }
+  .library-intro { align-items: flex-start; flex-direction: column; gap: 20px; padding: 28px 0 24px; }
+  .library-intro-title { font-size: clamp(26px, 8vw, 36px); }
   .library-stats { gap: 36px; }
   .library-section-header { align-items: stretch; flex-direction: column; }
   .library-tools { width: 100%; }
@@ -317,7 +313,13 @@
   .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
 }
 @media (max-width: 440px) {
+  .library-import { padding-inline: 11px; }
+  .library-import-label-suffix { display: none; }
   .library-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 360px) {
+  .library-import { width: 39px; padding: 0; }
+  .library-import-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .library-shell *, .library-shell *::before, .library-shell *::after {

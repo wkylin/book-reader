@@ -61,7 +61,7 @@
 .format-select-option.is-active { background: rgba(166, 187, 156, .15); }
 .format-select-option[aria-selected="true"] { color: #c8dfbc; }
 
-@media (max-width: 360px) {
+@media (max-width: 440px) {
   .format-select { min-width: 118px; }
 }
 

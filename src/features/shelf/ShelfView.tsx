@@ -34,16 +34,24 @@ export const ShelfView: React.FC = () => {
             <div className="library-brand-subtitle">你的私人书房</div>
           </div>
         </div>
-        <button type="button" onClick={() => setShowImport(true)} className="library-import">
-          <Plus size={17} /> 导入书籍
-        </button>
+        <div className="library-tools">
+          <label className="library-search">
+            <Search size={17} aria-hidden="true" />
+            <span className="sr-only">搜索书名</span>
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索书名" />
+          </label>
+          <FormatSelect value={format} formats={formats} onChange={setFormat} />
+          <button type="button" onClick={() => setShowImport(true)} className="library-import" aria-label="导入书籍">
+            <Plus size={17} aria-hidden="true" />
+            <span className="library-import-label">导入<span className="library-import-label-suffix">书籍</span></span>
+          </button>
+        </div>
       </header>
       <main className="library-main">
         <section className="library-intro">
           <div>
-            <div className="library-kicker">A little space for reading</div>
-            <h1 className="library-intro-title">让好书，在这里相遇。</h1>
-            <p className="library-intro-copy">把想读的、正在读的，留在自己的书房里。</p>
+            <h1 className="library-intro-title">在书页间，安放时光。</h1>
+            <p className="library-intro-copy">为喜欢的书，留一处安静的角落。</p>
           </div>
           <div className="library-stats" aria-label="书架概况">
             <div className="library-stat"><span className="library-stat-value">{library.length}</span><span className="library-stat-label">本藏书</span></div>
@@ -58,14 +66,6 @@ export const ShelfView: React.FC = () => {
                 我的书架 <span className="library-section-count">{visibleBooks.length}</span>
               </h2>
               <p className="library-section-hint">拖动书本，或切换视角看看封面。</p>
-            </div>
-            <div className="library-tools">
-              <label className="library-search">
-                <Search size={17} aria-hidden="true" />
-                <span className="sr-only">搜索书名</span>
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索书名" />
-              </label>
-              <FormatSelect value={format} formats={formats} onChange={setFormat} />
             </div>
           </div>
           {visibleBooks.length > 0 ? (
