@@ -29,13 +29,21 @@ export function BookJourney({ id, origin }: { id: string; origin: BookTransition
   const effective = book ? getEffectiveSettings(book, settings) : settings;
   const reduced = !!systemReduced || effective.reducedMotion;
   const theme = READER_THEMES[effective.theme];
+  const releaseFocus = useCallback((selector: string) => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest(selector)) active.blur();
+  }, []);
   const onReady = useCallback(() => {
+    // The opening overlay becomes aria-hidden/inert as soon as `ready` flips;
+    // move focus out first so it is not hidden from assistive technology while
+    // the back button still owns it. The effect below then focuses the reader.
+    releaseFocus(".journey-opening");
     if (performance.getEntriesByName("qiyue:open-book", "mark").length) {
       performance.clearMeasures("qiyue:pages-ready");
       performance.measure("qiyue:pages-ready", "qiyue:open-book");
     }
     setReady(true);
-  }, []);
+  }, [releaseFocus]);
   const onUnfold = useCallback(() => setEntered(true), []);
 
   useEffect(() => {
@@ -72,10 +80,13 @@ export function BookJourney({ id, origin }: { id: string; origin: BookTransition
 
   const goBack = useCallback(() => {
     if (returnFrame) return;
+    // The reader is hidden with aria-hidden during the return flight, so hand
+    // focus back to the page before hiding the control that requested it.
+    releaseFocus(".journey-reader");
     const frame = !reduced && root.current && captureReturnFrame(root.current, ready);
     if (frame) setReturnFrame(frame);
     else land();
-  }, [land, ready, reduced, returnFrame]);
+  }, [land, ready, reduced, releaseFocus, returnFrame]);
 
   useEffect(() => {
     if (!book) land();

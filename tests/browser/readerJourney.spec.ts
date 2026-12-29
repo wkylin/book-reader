@@ -199,3 +199,30 @@ test("closing the book returns to its cover in the reader instead of leaving for
   await page.getByRole("button", { name: "书架", exact: true }).click();
   await expect(page.locator(".book-journey")).toHaveCount(0);
 });
+
+test("aria-hidden never covers the focused control while the journey changes phases", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    (window as Window & { __ariaHiddenFocusViolations?: string[] }).__ariaHiddenFocusViolations = violations;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type !== "attributes" || !(record.target instanceof HTMLElement)) continue;
+        const target = record.target;
+        const active = document.activeElement;
+        if (target.getAttribute("aria-hidden") === "true" && active && active !== target && target.contains(active)) {
+          violations.push(`${target.className} -> ${active.tagName}.${active.className}`);
+        }
+      }
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ["aria-hidden"] });
+  });
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "搜索书名" }).fill("小王子");
+  await selected(page).getByRole("button", { name: /^(阅读示例|阅读)$/ }).click();
+  await expect(page.locator(".reading-book")).toHaveAttribute("data-book-view", "pages");
+  await expect(page.locator(".reader-shelf-back")).toBeFocused();
+  await page.locator(".reader-shelf-back").click();
+  await expect(page.locator(".book-journey")).toHaveCount(0);
+  const violations = await page.evaluate(() => (window as Window & { __ariaHiddenFocusViolations?: string[] }).__ariaHiddenFocusViolations);
+  expect(violations).toEqual([]);
+});
