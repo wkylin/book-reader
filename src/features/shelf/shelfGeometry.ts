@@ -1,6 +1,9 @@
 export const SHELF_MOTION_MS = 560;
 export const SHELF_ROW_VERTICAL_SPACE = 52;
 export const SHELF_COVER_ASPECT = 0.68;
+export const SHELF_SELECTED_ANGLE = 18;
+const SELECTED_SINE = Math.sin(SHELF_SELECTED_ANGLE * Math.PI / 180);
+const SELECTED_COSINE = Math.cos(SHELF_SELECTED_ANGLE * Math.PI / 180);
 export const SHELF_MAX_COVER_HEIGHT = 296;
 export const SHELF_MIN_COVER_HEIGHT = 72;
 export const SHELF_MIN_SPINE_WIDTH = 24;
@@ -8,6 +11,10 @@ export const SHELF_MAX_SPINE_WIDTH = 44;
 export const SHELF_PREVIEW_SCALE = 1.12;
 export const SHELF_PREVIEW_VERTICAL_SPACE = 44;
 export const SHELF_PREVIEW_SIDE_SPACE = 24;
+export const SHELF_MAX_SHOWCASE_HEIGHT = Math.max(
+  SHELF_MAX_COVER_HEIGHT + SHELF_ROW_VERTICAL_SPACE,
+  Math.round(SHELF_MAX_COVER_HEIGHT * SHELF_PREVIEW_SCALE) + SHELF_PREVIEW_VERTICAL_SPACE,
+);
 
 export interface ShelfGeometry {
   coverHeight: number;
@@ -83,6 +90,16 @@ export function computeShelfGeometry(width: number, height: number): ShelfGeomet
   return { coverHeight, coverWidth, spineWidth, rowPadding, activeGap, previewWidth, previewHeight };
 }
 
+/** Project the two outer edges around the binding, which stays on the camera plane. */
+export function selectedBookProjection(geometry: ShelfGeometry, spineScale: number) {
+  const cover = geometry.coverWidth;
+  const depth = geometry.spineWidth * spineScale;
+  const perspective = cover * 7;
+  const spineWidth = depth * SELECTED_SINE / (1 + depth * SELECTED_COSINE / perspective);
+  const coverWidth = cover * SELECTED_COSINE / (1 + cover * SELECTED_SINE / perspective);
+  return { perspective, spineWidth, width: spineWidth + coverWidth };
+}
+
 /**
  * Horizontal scroll offset that centers the active book using the final slot
  * widths, so the shelf scrolls in step with the cover-opening transition.
@@ -98,7 +115,7 @@ export function shelfScrollTarget(
   const index = clamp(Math.trunc(activeIndex), 0, shapes.length - 1);
   const widths = shapes.map((shape, itemIndex) => (
     itemIndex === index
-      ? (previewOpen ? geometry.previewWidth : geometry.spineWidth * shape.spineScale + geometry.coverWidth)
+      ? (previewOpen ? geometry.previewWidth : selectedBookProjection(geometry, shape.spineScale).width)
       : geometry.spineWidth * shape.spineScale
   ));
   const before = widths.slice(0, index).reduce((sum, width) => sum + width, 0);

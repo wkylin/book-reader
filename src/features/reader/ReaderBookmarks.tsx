@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Bookmark, BookOpen, Highlighter, NotebookPen, Pencil, Plus, Quote, Search, Trash2 } from "lucide-react";
+import { Select } from "@/components/Select";
 import {
   chapterForLocation,
   compareLocations,
@@ -27,6 +28,11 @@ const tabs = [
   { kind: "excerpt", label: "摘录", icon: Quote },
   { kind: "highlight", label: "高亮", icon: Highlighter },
   { kind: "note", label: "笔记", icon: NotebookPen },
+] as const;
+
+const sortOptions = [
+  { value: "position", label: "按位置" },
+  { value: "recent", label: "按时间" },
 ] as const;
 
 const colorChoices = [
@@ -64,7 +70,8 @@ interface ReaderBookmarksProps {
   initialTab?: AnnotationKind;
   initialSelection?: ReaderTextSelection | null;
   onJump: (location: ReadingLocation) => void;
-  onToggleBookmark: () => void;
+  bookmarked: boolean;
+  onToggleBookmark?: () => void;
   onAdd: (annotation: ReaderAnnotation) => void;
   onUpdate: (id: string, changes: Partial<ReaderAnnotation>) => void;
   onRemove: (id: string) => void;
@@ -72,20 +79,18 @@ interface ReaderBookmarksProps {
 
 export function ReaderBookmarks({
   book, location, initialTab = "bookmark", initialSelection = null,
-  onJump, onToggleBookmark, onAdd, onUpdate, onRemove,
+  onJump, bookmarked, onToggleBookmark, onAdd, onUpdate, onRemove,
 }: ReaderBookmarksProps) {
   const [tab, setTab] = useState<AnnotationKind>(initialTab);
   const [query, setQuery] = useState("");
   const [tagFilter, setTagFilter] = useState("");
   const [sort, setSort] = useState<"position" | "recent">("position");
-  const [draft, setDraft] = useState<AnnotationDraft | null>(() =>
-    initialTab === "note" && initialSelection ? emptyDraft(location, initialSelection) : null
-  );
   const annotations = getBookAnnotations(book);
-  const hasSelectableText = book.pages.some((page) => page.kind === "text");
-  const currentBookmark = annotations.find((annotation) =>
-    annotation.kind === "bookmark" && compareLocations(annotation.location, location) === 0
+  const [draft, setDraft] = useState<AnnotationDraft | null>(() =>
+    initialTab === "note" && (initialSelection || !annotations.some(({ kind }) => kind === "note"))
+      ? emptyDraft(location, initialSelection) : null
   );
+  const hasSelectableText = book.pages.some((page) => page.kind === "text");
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const tags = [...new Set(annotations.filter((annotation) => annotation.kind === tab)
     .flatMap((annotation) => annotation.tag?.trim() ? [annotation.tag.trim()] : []))].sort();
@@ -116,18 +121,18 @@ export function ReaderBookmarks({
 
   return (
     <div className="reader-bookmarks">
-      <div className="reader-annotation-current">
+      {onToggleBookmark && <div className="reader-annotation-current">
         <div className="reader-annotation-current-icon"><BookOpen size={20} aria-hidden="true" /></div>
         <div className="reader-annotation-current-info">
           <span>当前阅读位置</span>
           <strong>{locationLabel(book, location)}</strong>
         </div>
-        <button type="button" className={`reader-ribbon-action${currentBookmark ? " is-saved" : ""}`}
-          onClick={onToggleBookmark} aria-pressed={Boolean(currentBookmark)}>
-          <Bookmark size={17} fill={currentBookmark ? "currentColor" : "none"} aria-hidden="true" />
-          {currentBookmark ? "已夹签" : "夹书签"}
+        <button type="button" className={`reader-ribbon-action${bookmarked ? " is-saved" : ""}`}
+          onClick={onToggleBookmark} aria-pressed={bookmarked}>
+          <Bookmark size={17} fill={bookmarked ? "currentColor" : "none"} aria-hidden="true" />
+          {bookmarked ? "已夹签" : "夹书签"}
         </button>
-      </div>
+      </div>}
 
       <div className="reader-annotation-tabs" role="tablist" aria-label="阅读记录类型">
         {tabs.map(({ kind, label, icon: Icon }) => (
@@ -144,11 +149,8 @@ export function ReaderBookmarks({
           <input type="search" value={query} placeholder="搜索阅读记录" aria-label="搜索阅读记录"
             onChange={(event) => setQuery(event.target.value)} />
         </label>
-        <select value={sort} aria-label="阅读记录排序"
-          onChange={(event) => setSort(event.target.value as typeof sort)}>
-          <option value="position">按位置</option>
-          <option value="recent">按时间</option>
-        </select>
+        <Select className="reader-annotation-sort" label="阅读记录排序"
+          value={sort} options={sortOptions} onChange={setSort} />
       </div>
       {tags.length > 0 && (
         <div className="reader-annotation-filters" aria-label="分类筛选">

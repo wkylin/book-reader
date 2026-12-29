@@ -108,3 +108,21 @@ test("CBZ chapter folders keep physical image indices and matching legacy leaves
     else globalThis.FileReader = previous;
   }
 });
+
+test("TXT reads UTF-8, Chinese legacy encoding and UTF-16 without replacement characters", async () => {
+  const previous = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => null }) };
+  try {
+    const gbk = new Uint8Array([0xc4, 0xe3, 0xba, 0xc3]);
+    const utf16 = new Uint8Array([0xff, 0xfe, 0x60, 0x4f, 0x7d, 0x59]);
+    for (const input of ["你好", gbk, utf16]) {
+      const book = await parseBookFile(new File([input], "三种编码.txt"));
+      assert.equal(book.pages[0].text, "你好");
+    }
+    await assert.rejects(parseBookFile(new File(["\n  "], "empty.txt")), /does not contain any readable pages/);
+    await assert.rejects(parseBookFile(new File([new Uint8Array([0xff])], "bad.txt")), /Unsupported TXT encoding/);
+  } finally {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  }
+});

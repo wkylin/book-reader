@@ -31,7 +31,7 @@ export interface ReaderAnnotation {
 }
 
 export type ReaderPage =
-  | { kind: "image"; src: string }
+  | { kind: "image"; src: string; alt?: string }
   | { kind: "text"; title?: string; text: string };
 
 type BookContent =
@@ -52,9 +52,18 @@ export type BookMeta = BookFields & BookContent & {
   bookmarks: number[];
   sourceFile: string;
   lastLocation?: ReadingLocation;
+  lastReadAt?: number;
   annotations?: ReaderAnnotation[];
   readingSettings?: Partial<ReaderSettings>;
 };
+
+/** The shelf can render without loading the pages, images or PDF from IndexedDB. */
+export interface BookSummary extends Pick<BookMeta, "id" | "title" | "cover" | "format" | "sourceFile" | "toc" |
+  "progress" | "bookmarks" | "lastLocation" | "lastReadAt" | "annotations" | "readingSettings"> {
+  contentInfo: { locationCount: number; imageOnly: boolean; blurb: string };
+}
+
+export type ShelfBook = BookMeta | BookSummary;
 
 export type ParsedBook = BookFields & BookContent;
 
@@ -69,13 +78,15 @@ export function imagePageUrls(pages: ReaderPage[]): string[] {
   return pages.flatMap((page) => (page.kind === "image" ? [page.src] : []));
 }
 
-export function isImageBook(book: Pick<BookMeta, "pages" | "pdfBlob">): boolean {
+export function isImageBook(book: Pick<BookMeta, "pages" | "pdfBlob"> | BookSummary): boolean {
+  if ("contentInfo" in book) return book.contentInfo.imageOnly;
   if (book.pdfBlob) return false;
   return book.pages.length > 0 && book.pages.every((page) => page.kind === "image");
 }
 
 /** InteractiveBook `page` is a leaf index. PDF and image modes put two faces on each leaf. */
-export function readingLeafCount(book: Pick<BookMeta, "pages"> & BookContent): number {
+export function readingLeafCount(book: BookLocations): number {
+  if ("contentInfo" in book) return Math.max(1, Math.ceil(book.contentInfo.locationCount / (book.format === "pdf" || book.contentInfo.imageOnly ? 2 : 1)));
   if (book.format === "pdf") {
     return Math.max(1, Math.ceil(book.faceCount / 2));
   }
@@ -85,10 +96,11 @@ export function readingLeafCount(book: Pick<BookMeta, "pages"> & BookContent): n
   return Math.max(1, book.pages.length);
 }
 
-type BookLocations = Pick<BookMeta, "pages"> & BookContent;
+type BookLocations = (Pick<BookMeta, "pages"> & BookContent) | BookSummary;
 
 /** PDF page or original text/image record count, before any reader pagination. */
 export function locationCount(book: BookLocations): number {
+  if ("contentInfo" in book) return book.contentInfo.locationCount;
   return Math.max(1, book.format === "pdf" ? book.faceCount : book.pages.length);
 }
 
@@ -98,6 +110,7 @@ function boundedInteger(value: number, max: number): number {
 
 export function clampLocation(book: BookLocations, location: ReadingLocation): ReadingLocation {
   const index = boundedInteger(location.index, locationCount(book) - 1);
+  if ("contentInfo" in book) return { index, offset: book.format === "pdf" || book.contentInfo.imageOnly ? 0 : boundedInteger(location.offset, Number.MAX_SAFE_INTEGER) };
   const page = book.format === "pdf" ? undefined : book.pages[index];
   const offset = page?.kind === "text" ? boundedInteger(location.offset, page.text.length) : 0;
   return { index, offset };
@@ -151,7 +164,7 @@ export function chapterForLocation(book: BookLocations & { toc: TocEntry[] }, lo
 }
 
 /** Older books are read without rewriting their stored bookmark records. */
-export function getBookAnnotations(book: BookMeta): ReaderAnnotation[] {
+export function getBookAnnotations(book: ShelfBook): ReaderAnnotation[] {
   if (book.annotations) return book.annotations;
   return [...new Set(book.bookmarks)].map((leaf) => ({
     id: `legacy-bookmark-${leaf}`,
@@ -161,12 +174,12 @@ export function getBookAnnotations(book: BookMeta): ReaderAnnotation[] {
   }));
 }
 
-export function initialReadingLocation(book: BookMeta): ReadingLocation {
+export function initialReadingLocation(book: ShelfBook): ReadingLocation {
   if (book.lastLocation) return clampLocation(book, book.lastLocation);
   return locationFromLeaf(book, Math.round(book.progress * readingLeafCount(book)));
 }
 
-export function locationProgress(book: BookLocations, location: ReadingLocation): number {
+export function locationProgress(book: Pick<BookMeta, "pages"> & BookContent, location: ReadingLocation): number {
   const current = clampLocation(book, location);
   const count = locationCount(book);
   if (book.format === "pdf" || isImageBook(book)) {

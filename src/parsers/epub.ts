@@ -8,41 +8,40 @@ function normalizeText(text: string): string {
     .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-function textFromElement(root: Element, fragments: Set<string>) {
-  const blocks = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "section", "article", "title", "blockquote"]);
-  const pieces: string[] = [];
-  const anchors = new Map<string, number>();
-  let length = 0;
-  const append = (text: string) => {
-    pieces.push(text);
-    length += text.length;
-  };
-  const walk = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      append(node.textContent ?? "");
-      return;
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-    const el = node as Element;
-    const name = el.localName?.toLowerCase() ?? "";
-    if (name === "script" || name === "style") return;
-    const block = blocks.has(name);
-    if (block || name === "br") append("\n");
-    for (const id of [el.id, el.getAttribute("name")]) {
-      if (id && fragments.has(id) && !anchors.has(id)) anchors.set(id, length);
-    }
-    for (const child of el.childNodes) walk(child);
-    if (block) append("\n");
-  };
-  walk(root.querySelector("body") ?? root);
-  const raw = pieces.join("");
-  const text = normalizeText(raw);
-  for (const [id, position] of anchors) {
-    let offset = normalizeText(raw.slice(0, position)).length;
-    while (offset < text.length && /\s/.test(text[offset])) offset += 1;
-    anchors.set(id, offset);
+const BLOCKS = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "section",
+  "article", "title", "blockquote", "figure", "figcaption", "caption", "tr", "pre"]);
+
+type ContentEvent =
+  | { kind: "text"; value: string }
+  | { kind: "anchor"; id: string }
+  | { kind: "image"; element: Element };
+
+/** Walk in reading order, keeping an illustration between its own preceding and following text. */
+function* contentEvents(node: Node, fragments: Set<string>): Generator<ContentEvent> {
+  if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) {
+    yield { kind: "text", value: node.textContent ?? "" };
+    return;
   }
-  return { text, anchors };
+  if (node.nodeType !== Node.ELEMENT_NODE) return;
+  const el = node as Element;
+  const name = el.localName.toLowerCase();
+  if (name === "script" || name === "style" || name === "head") return;
+  const block = BLOCKS.has(name);
+  if (block || name === "br") yield { kind: "text", value: "\n" };
+  for (const id of [el.id, el.getAttribute("name")]) {
+    if (id && fragments.has(id)) yield { kind: "anchor", id };
+  }
+  if (name === "img" || name === "svg") {
+    if (name === "svg") {
+      for (const target of el.querySelectorAll("[id]")) {
+        if (fragments.has(target.id)) yield { kind: "anchor", id: target.id };
+      }
+    }
+    yield { kind: "image", element: el };
+    return;
+  }
+  for (const child of el.childNodes) yield* contentEvents(child, fragments);
+  if (block) yield { kind: "text", value: "\n" };
 }
 
 function decodePath(value: string): string {
@@ -73,6 +72,8 @@ function findSpineIndex(href: string, items: { href?: string; url?: string }[]):
 }
 
 function mapTextAnchors(text: string, anchors: Map<string, number>, pages: ReaderPage[], start: number) {
+  const locations = new Map<string, ReadingLocation>();
+  if (!anchors.size) return locations;
   let cursor = 0;
   const offsets = pages.map((page) => {
     const content = page.kind === "text" ? page.text : "";
@@ -81,7 +82,6 @@ function mapTextAnchors(text: string, anchors: Map<string, number>, pages: Reade
     cursor = offset + content.length;
     return { offset, end: cursor };
   });
-  const locations = new Map<string, ReadingLocation>();
   for (const [id, position] of anchors) {
     let index = offsets.findIndex(({ end }) => position < end);
     if (index < 0) index = offsets.length - 1;
@@ -108,6 +108,86 @@ async function epubImageData(book: Book, src: string, sectionUrl?: string): Prom
   // Preserve existing support for books with a CORS-accessible linked image
   // when the file is not embedded in the EPUB archive.
   return urlToDataUrl(url.href);
+}
+
+async function illustrationUrl(book: Book, image: Element, sectionUrl?: string): Promise<string | undefined> {
+  if (image.localName === "img") {
+    const src = image.getAttribute("src");
+    return src ? epubImageData(book, src, sectionUrl) : undefined;
+  }
+
+  const svg = image.cloneNode(true) as Element;
+  const xlink = "http://www.w3.org/1999/xlink";
+  for (const target of svg.querySelectorAll("image")) {
+    const href = target.getAttribute("href") || target.getAttributeNS(xlink, "href");
+    if (!href || href.startsWith("#")) continue;
+    const data = await epubImageData(book, href, sectionUrl);
+    if (!data) return undefined;
+    target.setAttribute("href", data);
+    target.removeAttributeNS(xlink, "href");
+  }
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+}
+
+async function appendSection(
+  contents: Element, fragments: Set<string>, pages: ReaderPage[],
+  readImage: (image: Element) => Promise<string | undefined>,
+) {
+  const locations = new Map<string, ReadingLocation>();
+  const anchors = new Map<string, number>();
+  let raw = "";
+  let readable = false;
+
+  // Anchors at the end of a text run (e.g. on the wrapping <figure>) belong
+  // to the upcoming image. Anchors inside the text use UTF-16 source offsets.
+  const flushText = () => {
+    const text = normalizeText(raw);
+    const records = text ? paginateText(text) : [];
+    const end = raw.trimEnd().length;
+    const inText = new Map<string, number>();
+    for (const [id, position] of anchors) {
+      if (position >= end) continue;
+      let offset = normalizeText(raw.slice(0, position)).length;
+      while (offset < text.length && /\s/.test(text[offset])) offset += 1;
+      inText.set(id, offset);
+      anchors.delete(id);
+    }
+    for (const [id, location] of mapTextAnchors(text, inText, records, pages.length)) locations.set(id, location);
+    pages.push(...records);
+    if (text) readable = true;
+    raw = "";
+  };
+
+  const start = pages.length;
+  for (const event of contentEvents(contents.querySelector("body") ?? contents, fragments)) {
+    if (event.kind === "text") raw += event.value;
+    if (event.kind === "anchor" && !anchors.has(event.id) && !locations.has(event.id)) {
+      anchors.set(event.id, raw.length);
+    }
+    if (event.kind !== "image") continue;
+    flushText();
+    for (const id of anchors.keys()) locations.set(id, { index: pages.length, offset: 0 });
+    anchors.clear();
+    const image = event.element;
+    const alt = (image.getAttribute("alt") || image.getAttribute("aria-label") ||
+      (image.localName === "svg" ? image.querySelector("title")?.textContent : ""))?.trim();
+    const src = await readImage(image).catch(() => undefined);
+    if (src) {
+      pages.push({ kind: "image", src, alt });
+      readable = true;
+    } else {
+      // A missing figure is visible where the author placed it in the chapter.
+      pages.push({ kind: "text", text: alt ? `[插图未能载入：${alt}]` : "[插图未能载入]" });
+    }
+  }
+  flushText();
+  if (pages.length > start) {
+    const index = pages.length - 1;
+    const last = pages[index];
+    const offset = last.kind === "text" ? last.text.length : 0;
+    for (const id of anchors.keys()) locations.set(id, { index, offset });
+  }
+  return { locations, readable };
 }
 
 function waitForEpubOpen(book: Book): Promise<void> {
@@ -154,44 +234,20 @@ export async function parseEpub(file: File): Promise<ParsedBook> {
     };
     walkToc(navigation.toc ?? []);
 
+    let hasReadableContent = false;
     for (let index = 0; index < spine.length; index += 1) {
       chapterStarts[index] = pages.length;
       const section = spine.get(index);
       const contents = await section.load(book.load.bind(book));
       chapterTitles[index] = contents.querySelector("h1, h2, h3")?.textContent?.trim() || `第 ${index + 1} 节`;
       const fragments = new Set(navigationItems.filter((item) => item.spineIndex === index && item.fragment).map((item) => item.fragment));
-      const { text, anchors } = textFromElement(contents, fragments);
-      if (text) {
-        const sectionPages = paginateText(text);
-        chapterAnchors[index] = mapTextAnchors(text, anchors, sectionPages, pages.length);
-        pages.push(...sectionPages);
-      } else {
-        chapterAnchors[index] = new Map();
-        const images = [...contents.querySelectorAll("img")];
-        for (const image of images) {
-          const src = image.getAttribute("src");
-          if (!src) continue;
-          try {
-            const data = await epubImageData(book, src, section.url);
-            if (data) {
-              for (let element: Element | null = image; element; element = element.parentElement) {
-                if (fragments.has(element.id) && !chapterAnchors[index].has(element.id)) {
-                  chapterAnchors[index].set(element.id, { index: pages.length, offset: 0 });
-                }
-              }
-              pages.push({ kind: "image", src: data });
-            }
-          } catch {
-            // Skip images that cannot be inlined for offline reading.
-          }
-        }
-      }
+      const result = await appendSection(contents, fragments, pages, (image) => illustrationUrl(book, image, section.url));
+      chapterAnchors[index] = result.locations;
+      hasReadableContent ||= result.readable;
       section.unload();
     }
 
-    if (pages.length === 0) {
-      pages.push({ kind: "text", title: metadata.title || titleFromFilename(file.name), text: "" });
-    }
+    if (!hasReadableContent) throw new Error("This EPUB does not contain any readable pages.");
     const imageOnly = pages.every((page) => page.kind === "image");
     const toc: TocEntry[] = navigationItems.filter((item) => item.spineIndex >= 0).map((item) => {
       const anchor = chapterAnchors[item.spineIndex]?.get(item.fragment);
@@ -208,7 +264,7 @@ export async function parseEpub(file: File): Promise<ParsedBook> {
     }
 
     let cover = makeCover(metadata.title || titleFromFilename(file.name), "EPUB");
-    const coverUrl = await book.coverUrl();
+    const coverUrl = await book.coverUrl().catch(() => null);
     if (coverUrl) {
       try {
         cover = await urlToDataUrl(coverUrl);

@@ -1,5 +1,6 @@
 allowBuilds:
   core-js: false
   es5-ext: false
+  unrarit: false
 minimumReleaseAgeExclude:
-  - '@w.ui/wui-react@7.1.0'
+  - '@w.ui/wui-react@7.1.0 || 7.2.0 || 7.3.0'

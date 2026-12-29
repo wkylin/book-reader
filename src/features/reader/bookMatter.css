@@ -1,0 +1,188 @@
+/* The pagination probe and the printed sheets share the same matter elements. */
+.reading-book [data-book-matter] {
+  --matter-muted: color-mix(in srgb, var(--reading-ink) 75%, var(--reading-paper));
+  --matter-rule: color-mix(in srgb, var(--reading-ink) 24%, transparent);
+  --matter-space: clamp(10px, calc(var(--page-width) * .044), 22px);
+}
+
+.reading-book [data-book-matter="title"] [class*="__titleBlock--"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0 15%;
+}
+
+.reading-book [data-book-matter="title"] [class*="__bookTitle--"] {
+  margin: var(--matter-space) 0 0;
+  line-height: 1.32;
+}
+
+.reading-book [data-book-matter="title"] [class*="__ornament--"] {
+  margin: var(--matter-space) 0;
+  background: var(--matter-rule);
+}
+
+.reading-book [data-book-matter] [class*="__publisher--"]:empty { display: none; }
+
+.reading-book [data-book-matter] [class*="__eyebrow--"] {
+  margin: 0;
+  color: var(--matter-muted);
+  font-size: clamp(11px, calc(var(--page-width) * .035), 13px);
+  line-height: 1.5;
+  letter-spacing: .12em;
+}
+
+.reading-book [data-book-matter] > [class*="__eyebrow--"] {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-bottom: var(--matter-space);
+}
+
+.reading-book [data-book-matter] > [class*="__eyebrow--"]::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--matter-rule);
+}
+
+.reading-book [data-book-matter] [class*="__readingSummary--"] {
+  margin: 0 0 .65em;
+  color: var(--matter-muted);
+  font-size: clamp(11px, calc(var(--page-width) * .034), 13px);
+}
+
+.reading-book [data-book-matter] [class*="__sectionTitle--"] {
+  margin: 0 0 .7em;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.reading-book [data-book-matter="afterword"] [data-book-flow] {
+  padding-block-start: 0;
+  font-size: clamp(13px, calc(var(--page-width) * .046), 17px);
+  line-height: 1.85;
+}
+
+.reading-book [data-book-matter] [data-book-flow-content] > p:last-child { margin-block-end: 0; }
+
+.reading-book [data-book-matter] dl {
+  margin: 0;
+  font-size: clamp(12px, calc(var(--page-width) * .039), 15px);
+  line-height: 1.65;
+}
+
+.reading-book [data-book-matter] dl > div {
+  grid-template-columns: minmax(3em, 26%) minmax(0, 1fr);
+  gap: .9em;
+  padding-block: .42em;
+  margin: 0;
+}
+
+.reading-book [data-book-matter] dt { color: var(--matter-muted); }
+.reading-book [data-book-matter] dd { margin: 0; }
+
+.reading-book [data-book-matter] [class*="__footer--"],
+.reading-book [data-book-matter] [class*="__closing--"] {
+  padding-top: clamp(6px, calc(var(--page-width) * .025), 12px);
+  border-top: 1px solid var(--matter-rule);
+  color: var(--matter-muted);
+  font-size: clamp(10px, calc(var(--page-width) * .031), 12px);
+}
+
+.reading-book [data-book-matter="colophon"] [class*="__closing--"] {
+  gap: 4px;
+}
+
+.reading-book [data-book-matter] [class*="__actions--"] {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px clamp(6px, calc(var(--page-width) * .028), 14px);
+}
+
+.reading-book [data-book-matter] [class*="__actions--"] button {
+  min-height: 40px;
+  padding: 3px clamp(5px, calc(var(--page-width) * .025), 12px);
+  gap: .4em;
+  border: 1px solid var(--matter-rule);
+  border-radius: 4px;
+  color: var(--reading-ink);
+  background: transparent;
+  font-size: clamp(11px, calc(var(--page-width) * .035), 13px);
+  line-height: 1.35;
+}
+
+.reading-book [data-book-matter] [class*="__actions--"] button:is(:hover, :focus-visible) {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  text-decoration: none;
+}
+
+/* Publication data carries the complete title through pagination. Give it one
+   place on the colophon without dropping the first field of a continuation. */
+.reading-book [data-book-matter="colophon"] [class*="__sectionTitle--"]:has(~ dl) {
+  display: none;
+}
+
+.reading-book [data-book-matter="colophon"] > [class*="__eyebrow--"] {
+  color: var(--reading-ink);
+  font-family: var(--book-matter-title-font);
+  font-size: clamp(16px, calc(var(--page-width) * .063), 23px);
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+
+.reading-book [data-book-matter="colophon"][data-book-matter-part="0"] dd {
+  font-weight: 500;
+}
+
+.reading-book :is([data-book-matter="colophon"], [data-book-matter="afterword"]) {
+  container: printed-matter / inline-size;
+}
+
+@container printed-matter (max-width: 185px) {
+  .reading-book [data-book-matter] > [class*="__eyebrow--"],
+  .reading-book [data-book-matter] [class*="__readingSummary--"] {
+    margin-block-end: 4px;
+  }
+
+  .reading-book [data-book-matter] [class*="__sectionTitle--"] {
+    margin-block-end: .4em;
+    font-size: 17px;
+  }
+
+  .reading-book [data-book-matter="afterword"] [data-book-flow] { line-height: 1.6; }
+  .reading-book [data-book-matter] [data-book-flow-content] > p:not(:last-child) { margin-block-end: .55em; }
+
+  .reading-book [data-book-matter] dl > div {
+    grid-template-columns: 4em minmax(0, 1fr);
+    gap: .4em;
+    padding-block: .22em;
+    font-size: 11px;
+  }
+
+  .reading-book [data-book-matter] [class*="__closing--"] { gap: 2px; }
+}
+
+@container printed-matter (max-width: 150px) {
+  .reading-book [data-book-matter="colophon"] dl > div { display: block; }
+  .reading-book [data-book-matter="colophon"] :is(dt, dd) { display: inline; }
+  .reading-book [data-book-matter="colophon"] dt { margin-inline-end: .6em; }
+
+  .reading-book [data-book-matter] [class*="__actions--"] {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .reading-book [data-book-matter] [class*="__actions--"] button {
+    min-height: 36px;
+    padding: 2px;
+    text-wrap: balance;
+  }
+
+  .reading-book [data-book-matter] [class*="__actions--"] button svg { display: none; }
+}

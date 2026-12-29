@@ -1,6 +1,3 @@
-/* A book is a spine plus a front cover hinged on the spine's right edge.
-   Resting books are edge-on; the active book swings its cover open while its
-   slot widens, letting neighbouring books slide over in step. */
 .shelf-book {
   --spine-width: calc(var(--shelf-spine-w, 44px) * var(--spine-scale, 1));
   position: relative;
@@ -16,7 +13,7 @@
 
 .shelf-book.is-active {
   z-index: 5;
-  width: calc(var(--spine-width) + var(--shelf-cover-w, 201px));
+  width: var(--selected-width);
   height: var(--shelf-cover-h, 296px);
   margin-inline: var(--shelf-active-gap, 24px);
 }
@@ -55,9 +52,51 @@
   outline-offset: 4px;
 }
 
-.shelf-book-spine {
+/* The zero-width pivot is the front board's left edge. Both faces rotate as one
+   closed volume. The spine runs from the pivot into the depth of the shelf. */
+.shelf-book-solid {
   position: absolute;
   left: 0;
+  top: 0;
+  width: 0;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  transform-origin: 0 40%;
+  transform: translate(var(--spine-width), 0) perspective(var(--book-perspective)) rotateY(90deg);
+  transition: transform var(--shelf-motion) var(--shelf-ease), opacity .2s ease;
+}
+
+.shelf-book:not(.is-active) .shelf-book-trigger:is(:hover, :focus-visible) .shelf-book-solid {
+  transform: translate(var(--spine-width), -3px) perspective(var(--book-perspective)) rotateY(90deg);
+}
+
+.shelf-book.is-active .shelf-book-solid {
+  transform: translate(var(--selected-binding), calc(var(--shelf-cover-h) * .024))
+    perspective(var(--book-perspective)) rotateY(var(--selected-angle));
+}
+
+.shelf-book.is-preview .shelf-book-solid { opacity: 0; }
+
+.shelf-book::before {
+  content: "";
+  position: absolute;
+  inset: auto -3% -7px;
+  height: 9px;
+  border-radius: 50%;
+  background: #08090a;
+  filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+
+.shelf-book.is-active:not(.is-preview)::before { opacity: .65; }
+
+.shelf-book-spine {
+  position: absolute;
+  right: 0;
   bottom: 0;
   z-index: 1;
   display: flex;
@@ -67,22 +106,15 @@
   height: 100%;
   padding: 11px 2px 8px;
   overflow: hidden;
-  border-radius: 2px 2px 1px 1px;
+  border-radius: 1px 0 0 1px;
   color: var(--spine-ink, #f4efe4);
   background:
     linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, 0) 16%, rgba(255, 255, 255, .13) 58%, rgba(255, 255, 255, .03) 76%, rgba(0, 0, 0, .28) 100%),
     linear-gradient(180deg, var(--spine-highlight, #42525a) 0%, var(--spine-base, #2e3d44) 30%, var(--spine-base, #2e3d44) 66%, var(--spine-shadow, #1c262b) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .22),
-    inset 2px 0 2px rgba(255, 255, 255, .06),
-    inset -3px 0 4px rgba(0, 0, 0, .28),
-    2px 0 3px rgba(0, 0, 0, .3);
-  transform-origin: center bottom;
-  transition:
-    transform .32s var(--shelf-ease, cubic-bezier(.22, .8, .24, 1)),
-    filter .32s ease,
-    box-shadow .32s ease,
-    opacity .26s ease;
+  box-shadow: inset 1px 0 2px #ffffff20, inset -1px 0 2px #0003;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  backface-visibility: hidden;
 }
 
 /* Thin foil bands near the head and foot of each spine. */
@@ -138,87 +170,25 @@
   opacity: .9;
 }
 
-.shelf-book:not(.is-active) .shelf-book-trigger:hover .shelf-book-spine,
-.shelf-book:not(.is-active) .shelf-book-trigger:focus-visible .shelf-book-spine {
-  transform: translateY(-4px);
-  filter: brightness(1.09);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .26),
-    inset 2px 0 2px rgba(255, 255, 255, .07),
-    inset -3px 0 4px rgba(0, 0, 0, .28),
-    3px 2px 8px rgba(0, 0, 0, .42);
-}
-
 .shelf-book-cover {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--spine-width);
-  z-index: 2;
+  inset: 0 auto 0 0;
   display: block;
-  width: var(--shelf-cover-w, 201px);
-  border-radius: 1px 5px 5px 1px;
-  background: linear-gradient(145deg, var(--spine-highlight, #42525a), var(--spine-shadow, #1c262b));
-  box-shadow:
-    8px 14px 26px rgba(0, 0, 0, .5),
-    2px 3px 6px rgba(0, 0, 0, .42),
-    inset 0 0 0 1px rgba(255, 255, 255, .06);
+  width: var(--shelf-cover-w);
+  border-radius: 0 3px 3px 0;
+  background: var(--spine-base);
   backface-visibility: hidden;
-  transform: perspective(1400px) rotateY(88deg);
-  transform-origin: left center;
-  transition:
-    transform var(--shelf-motion, 560ms) var(--shelf-ease, cubic-bezier(.22, .8, .24, 1)),
-    box-shadow .3s ease,
-    opacity .26s ease;
-  will-change: transform;
 }
 
-.shelf-book.is-active .shelf-book-cover {
-  transform: perspective(1400px) rotateY(0deg);
-}
-
-.shelf-book.is-active .shelf-book-trigger:hover .shelf-book-cover,
-.shelf-book.is-active .shelf-book-trigger:focus-visible .shelf-book-cover {
-  box-shadow:
-    10px 18px 32px rgba(0, 0, 0, .58),
-    3px 4px 8px rgba(0, 0, 0, .45),
-    inset 0 0 0 1px rgba(255, 255, 255, .08);
-}
-
-.shelf-book.is-preview .shelf-book-spine {
-  opacity: 0;
-  filter: none;
-  transform: translateY(10px) scale(.96);
-}
-
-.shelf-book.is-preview .shelf-book-cover {
-  opacity: 0;
-  transform: perspective(1400px) rotateY(-26deg) scale(.94);
-}
-
-/* The stack of pages peeking out behind the front board. */
-.shelf-book-cover::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  right: -4px;
-  bottom: 3px;
-  z-index: 0;
-  width: 4px;
-  border-radius: 0 2px 2px 0;
-  background: linear-gradient(90deg, #f5efe3, #cfc5b3);
-  box-shadow: 1px 1px 2px rgba(0, 0, 0, .28);
-}
-
-/* A soft crease where the cover folds into the spine. */
+/* A bound board catches the light next to the spine. Keep the fore edge clean. */
 .shelf-book-cover::before {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   z-index: 2;
-  width: 9px;
-  border-radius: 1px 0 0 1px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, .34), rgba(255, 255, 255, .09) 45%, rgba(255, 255, 255, 0));
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0002, #ffffff13 2%, #0002 4%, transparent 7%);
+  box-shadow: inset -1px 0 0 #0002;
   pointer-events: none;
 }
 
@@ -303,11 +273,6 @@
     opacity .3s ease .08s,
     transform .54s var(--shelf-ease, cubic-bezier(.22, .8, .24, 1)) .02s,
     visibility 0s;
-}
-
-.shelf-scroll.is-dragging .shelf-book-cover,
-.shelf-scroll.is-dragging .shelf-book-spine {
-  transition-duration: var(--shelf-motion);
 }
 
 .shelf-scroll.is-dragging .shelf-book-spread {
@@ -557,9 +522,6 @@
   height: 12px;
 }
 
-.shelf-book.is-active:not(.is-preview) .shelf-book-remove,
-.shelf-book:hover .shelf-book-remove,
-.shelf-book:focus-within .shelf-book-remove,
 .shelf-showcase.is-editing .shelf-book-remove {
   opacity: 1;
   pointer-events: auto;

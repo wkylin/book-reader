@@ -1,179 +1,111 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { InvalidLibraryDataError, loadLibrary, saveLibrary } from "../src/infrastructure/bookStorage.ts";
+import { beforeEach, test } from "node:test";
+import { IDBFactory } from "fake-indexeddb";
+import { InvalidLibraryDataError, loadFullBook, loadLibraryIndex, saveLibraryChanges } from "../src/infrastructure/bookStorage.ts";
 
-const currentBook = {
-  id: "epub-1",
-  title: "A book",
-  cover: "data:image/png;base64,YQ==",
-  pages: [{ kind: "text", title: "Chapter", text: "Hello" }],
-  progress: 0.5,
-  bookmarks: [1],
-  toc: [{ label: "Chapter", pageIndex: 0 }],
-  sourceFile: "book.epub",
-  format: "epub",
+const book = {
+  id: "epub-1", title: "A book", cover: "", pages: [{ kind: "text", title: "Chapter", text: "Hello" }],
+  progress: 0.5, bookmarks: [], toc: [{ label: "Chapter", pageIndex: 0 }], sourceFile: "book.epub", format: "epub",
 };
+const note = id => ({ id, kind: "note", color: "moss", location: { index: 0, offset: 2 }, note: id });
+beforeEach(() => { globalThis.indexedDB = new IDBFactory(); });
 
-// A readwrite transaction completes only when the test commits or rejects it.
-function fakeStorage(initialBooks = []) {
-  const records = new Map(initialBooks.map((book) => [book.id, book]));
-  let startWrite;
-  let closeCount = 0;
-  const writeReady = new Promise((resolve) => { startWrite = resolve; });
-  const indexedDB = {
-    open(name, version) {
-      assert.equal(name, "book-reader-library");
-      assert.equal(version, 1);
-      const request = {};
-      const db = {
-        close() { closeCount++; },
-        transaction(name, mode) {
-          assert.equal(name, "books");
-          const staged = new Map(records);
-          const tx = {
-            objectStore(storeName) {
-              assert.equal(storeName, "books");
-              const getRequest = (result) => {
-                const resultRequest = { result };
-                setImmediate(() => {
-                  resultRequest.onsuccess?.();
-                  setImmediate(() => {
-                    if (mode === "readonly") tx.oncomplete?.();
-                    else startWrite({
-                      commit() {
-                        records.clear();
-                        for (const [key, book] of staged) records.set(key, book);
-                        tx.oncomplete?.();
-                      },
-                      fail() {
-                        tx.error = new Error("quota exceeded");
-                        tx.onerror?.();
-                      },
-                    });
-                  });
-                });
-                return resultRequest;
-              };
-              return {
-                getAll: () => getRequest([...records.values()]),
-                getAllKeys: () => getRequest([...records.keys()]),
-                put: (book) => staged.set(book.id, book),
-                delete: (key) => staged.delete(key),
-              };
-            },
-          };
-          return tx;
-        },
-      };
-      setImmediate(() => { request.result = db; request.onsuccess?.(); });
-      return request;
-    },
-  };
-  return { indexedDB, records, writeReady, get closeCount() { return closeCount; } };
-}
-
-async function withStorage(run, initialBooks = []) {
-  const previousIndexedDB = globalThis.indexedDB;
-  const previousLocalStorage = globalThis.localStorage;
-  const fake = fakeStorage(initialBooks);
-  globalThis.indexedDB = fake.indexedDB;
-  globalThis.localStorage = { getItem() { throw new Error("localStorage must not be read"); } };
-  try { await run(fake); }
-  finally {
-    if (previousIndexedDB === undefined) delete globalThis.indexedDB;
-    else globalThis.indexedDB = previousIndexedDB;
-    if (previousLocalStorage === undefined) delete globalThis.localStorage;
-    else globalThis.localStorage = previousLocalStorage;
-  }
-}
-
-test("loads current books without modifying their data", async () => {
-  await withStorage(async (storage) => {
-    assert.deepEqual(await loadLibrary(), [currentBook]);
-    assert.deepEqual(storage.records.get(currentBook.id), currentBook);
-    assert.equal(storage.closeCount, 1);
-  }, [currentBook]);
-});
-
-test("an empty database remains empty without reading localStorage", async () => {
-  await withStorage(async (storage) => {
-    assert.deepEqual(await loadLibrary(), []);
-    assert.equal(storage.records.size, 0);
-    assert.equal(storage.closeCount, 1);
+function createOldLibrary(books) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("book-reader-library", 1);
+    request.onupgradeneeded = () => {
+      const store = request.result.createObjectStore("books", { keyPath: "id" });
+      for (const entry of books) store.put(entry);
+    };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => { request.result.close(); resolve(); };
   });
+}
+
+test("keeps an empty library empty and loads only summaries on startup", async () => {
+  assert.deepEqual(await loadLibraryIndex(), { books: [], isolated: [] });
+  const file = new Blob(["PDF data"], { type: "application/pdf" });
+  await saveLibraryChanges([], [book, { ...book, id: "pdf-2", format: "pdf", pdfBlob: file, pages: [], faceCount: 12 }]);
+  const { books } = await loadLibraryIndex();
+  assert.equal(books.length, 2);
+  assert.ok(books.every(entry => !("pages" in entry) && !("pdfBlob" in entry)));
+  assert.equal(books[0].contentInfo.blurb, "Hello");
+  assert.equal(books[1].contentInfo.locationCount, 12);
+  const [text, pdf] = await Promise.all(books.map(loadFullBook));
+  assert.deepEqual(text.pages, book.pages);
+  assert.equal(await pdf.pdfBlob.text(), "PDF data");
 });
 
-test("preserves precise reading locations, annotation records and per-book settings", async () => {
-  const upgraded = {
-    ...currentBook,
-    lastLocation: { index: 0, offset: 2 },
-    toc: [{ label: "Chapter", pageIndex: 0, location: { index: 0, offset: 0 }, depth: 1 }],
-    annotations: [{
-      id: "excerpt-1", kind: "excerpt", color: "gold", location: { index: 0, offset: 1 },
-      endOffset: 4, quote: "ell", createdAt: 123, updatedAt: 124,
-    }],
-    readingSettings: { theme: "day", fontSize: 20 },
-  };
-  await withStorage(async (storage) => {
-    assert.deepEqual(await loadLibrary(), [upgraded]);
-    const saving = saveLibrary([upgraded]);
-    const write = await storage.writeReady;
-    write.commit();
-    await saving;
-    assert.deepEqual(storage.records.get(upgraded.id), upgraded);
-  }, [upgraded]);
+test("migrates legacy progress, original PDF, annotations and preferences atomically; isolates bad rows", async () => {
+  const original = { ...book, annotations: [note("one")], readingSettings: { theme: "day" }, lastLocation: { index: 0, offset: 3 } };
+  const pdf = { ...book, id: "pdf-2", format: "pdf", pdfBlob: new Blob(["legacy PDF"]), pages: [], faceCount: 8 };
+  await createOldLibrary([original, pdf, { ...book, id: "bad", pages: ["unsupported"] }, { ...book, id: "starter-01" }]);
+  const index = await loadLibraryIndex();
+  assert.equal(index.books.length, 2);
+  assert.equal(await (await loadFullBook(index.books[1])).pdfBlob.text(), "legacy PDF");
+  assert.deepEqual(index.isolated, [{ store: "legacy", key: "bad" }]);
+  const restored = await loadFullBook(index.books[0]);
+  for (const [key, value] of Object.entries(original)) assert.deepEqual(restored[key], value);
+  await saveLibraryChanges(index.books, []);
+  const next = await loadLibraryIndex();
+  assert.deepEqual(next, { books: [], isolated: index.isolated });
 });
 
-test("saves a current snapshot only after its transaction commits", async () => {
-  const replacement = { ...currentBook, id: "epub-2" };
-  await withStorage(async (storage) => {
-    let finished = false;
-    const saving = saveLibrary([replacement]).then(() => { finished = true; });
-    const write = await storage.writeReady;
-    assert.equal(finished, false);
-    assert.deepEqual([...storage.records.values()], [currentBook]);
-    write.commit();
-    await saving;
-    assert.deepEqual([...storage.records.values()], [replacement]);
-    assert.equal(storage.closeCount, 1);
-  }, [currentBook]);
+test("independent tabs can import and annotate without overwriting each other's work", async () => {
+  const other = { ...book, id: "epub-2" };
+  await Promise.all([saveLibraryChanges([], [book]), saveLibraryChanges([], [other])]);
+  const a = (await loadLibraryIndex()).books;
+  const b = (await loadLibraryIndex()).books;
+  assert.equal(a.length, 2);
+  await Promise.all([
+    saveLibraryChanges(a, [{ ...a[0], annotations: [note("A")], readingSettings: { theme: "day" } }, a[1]]),
+    saveLibraryChanges(b, [{ ...b[0], annotations: [note("B")], readingSettings: { fontSize: 22 } }, b[1]]),
+  ]);
+  const [first] = (await loadLibraryIndex()).books;
+  assert.deepEqual(new Set(first.annotations.map(entry => entry.id)), new Set(["A", "B"]));
+  assert.deepEqual(first.readingSettings, { theme: "day", fontSize: 22 });
 });
 
-test("rejects unsupported stored data without changing the database", async () => {
-  const outdated = { ...currentBook, pages: ["old image"] };
-  await withStorage(async (storage) => {
-    await assert.rejects(loadLibrary(), InvalidLibraryDataError);
-    assert.deepEqual([...storage.records.values()], [outdated]);
-    assert.equal(storage.closeCount, 1);
-  }, [outdated]);
+test("deletion is explicit and a stale tab writing its position cannot resurrect a removed book", async () => {
+  const other = { ...book, id: "epub-2" };
+  await saveLibraryChanges([], [book]);
+  const a = (await loadLibraryIndex()).books;
+  await saveLibraryChanges([], [other]);
+  await saveLibraryChanges(a, []);
+  await saveLibraryChanges(a, [{ ...a[0], progress: 0.8 }]);
+  assert.deepEqual((await loadLibraryIndex()).books.map(entry => entry.id), [other.id]);
+  await assert.rejects(loadFullBook(a[0]), InvalidLibraryDataError);
 });
 
-test("rejects incomplete PDF data without changing the database", async () => {
-  const invalidPdf = { ...currentBook, format: "pdf", sourceFile: "book.pdf", faceCount: 1 };
-  await withStorage(async (storage) => {
-    await assert.rejects(loadLibrary(), InvalidLibraryDataError);
-    assert.deepEqual([...storage.records.values()], [invalidPdf]);
-  }, [invalidPdf]);
+test("a stale annotation edit merges deletions by ID and keeps the numeric bookmark summary", async () => {
+  const legacyBook = { ...book, bookmarks: [0] };
+  await saveLibraryChanges([], [legacyBook]);
+  const [{ ...stored }] = (await loadLibraryIndex()).books;
+  const local = { ...stored, annotations: [note("local")], bookmarks: [] };
+  await saveLibraryChanges([stored], [local]);
+  await saveLibraryChanges([stored], [{ ...stored, progress: 1 }]);
+  const [result] = (await loadLibraryIndex()).books;
+  assert.equal(result.progress, 1);
+  assert.deepEqual(result.annotations, [note("local")]);
+  assert.deepEqual(result.bookmarks, []);
 });
 
-test("a failed save leaves the existing snapshot intact and closes the database", async () => {
-  const replacement = { ...currentBook, id: "epub-2" };
-  await withStorage(async (storage) => {
-    const saving = saveLibrary([replacement]);
-    const write = await storage.writeReady;
-    const rejected = assert.rejects(saving, /quota exceeded/);
-    write.fail();
-    await rejected;
-    assert.deepEqual([...storage.records.values()], [currentBook]);
-    assert.equal(storage.closeCount, 1);
-  }, [currentBook]);
+test("invalid imports and failed transactions leave earlier records intact", async () => {
+  await saveLibraryChanges([], [book]);
+  await assert.rejects(saveLibraryChanges([], [{ ...book, id: "bad", sourceFile: undefined }]), InvalidLibraryDataError);
+  // The second insertion collides with an ID committed in another tab.
+  await assert.rejects(saveLibraryChanges([], [{ ...book, id: "new" }, book]));
+  assert.deepEqual((await loadLibraryIndex()).books.map(row => row.id), [book.id]);
 });
 
-test("rejects invalid snapshots before opening a write transaction", async () => {
-  const invalid = { ...currentBook, sourceFile: undefined };
-  await withStorage(async (storage) => {
-    await assert.rejects(saveLibrary([invalid]), InvalidLibraryDataError);
-    assert.deepEqual([...storage.records.values()], [currentBook]);
-    assert.equal(storage.closeCount, 0);
-  }, [currentBook]);
+test("a concurrent first edit to a legacy numeric bookmark does not bring back a removed mark", async () => {
+  await saveLibraryChanges([], [{ ...book, bookmarks: [0] }]);
+  const a = (await loadLibraryIndex()).books;
+  const b = (await loadLibraryIndex()).books;
+  await saveLibraryChanges(a, [{ ...a[0], annotations: [], bookmarks: [] }]);
+  const legacyMark = { id: "legacy-bookmark-0", kind: "bookmark", location: { index: 0, offset: 0 }, color: "gold" };
+  await saveLibraryChanges(b, [{ ...b[0], annotations: [legacyMark, note("later")] }]);
+  const [result] = (await loadLibraryIndex()).books;
+  assert.deepEqual(result.annotations, [note("later")]);
+  assert.deepEqual(result.bookmarks, []);
 });

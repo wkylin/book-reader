@@ -1,28 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { InteractiveBook } from "@w.ui/wui-react/media";
-import type { BookPage, InteractiveBookHandle } from "@w.ui/wui-react/media";
+import type { BookPage, BookReadingSettings, InteractiveBookHandle } from "@w.ui/wui-react/media";
+import { NotebookPen } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
+import "@w.ui/wui-react/style.css";
 import "@/features/reader/reader.css";
+import "./bookMatter.css";
+import "./bookEndpapers.css";
 import { clampLocation, imagePageUrls, isImageBook, type BookMeta, type ReaderAnnotation, type ReaderPage, type ReadingLocation } from "@/domain/book";
 import { READER_THEMES, type ReaderSettings } from "@/domain/reader";
 import { DEFAULT_BOOK_ASPECT, fitReadingPage, pageAspectFromImage } from "@/features/reader/bookPageLayout";
 import { fromBookPosition, highlightedText, splitReaderParagraphs, textAnnotations, toBookPosition } from "@/features/reader/readerContent";
 import { useReaderStore } from "@/store/readerStore";
-import { renderPdfCover } from "@/parsers/pdf";
-
-// The Vite reader adapter extends InteractiveBook with its exact source-face
-// and pagination coordinates. The existing leaf-index API remains unchanged.
-interface ReaderBookHandle extends InteractiveBookHandle {
-  flipToSource: (position: ReadingLocation) => boolean;
-}
-
-type ReaderBookProps = Omit<React.ComponentProps<typeof InteractiveBook>, "ref"> & {
-  ref: React.Ref<ReaderBookHandle>;
-  qiyuePosition: ReadingLocation;
-  qiyueOnPositionChange: (position: ReadingLocation, completed?: boolean) => void;
-  qiyueReducedMotion: boolean;
-  qiyueSourceCount: number;
-};
-const ReaderBook = InteractiveBook as React.ComponentType<ReaderBookProps>;
 
 const READER_FONT_FAMILIES = {
   serif: '"Songti SC", "STSong", "Noto Serif CJK SC", SimSun, Georgia, serif',
@@ -43,12 +32,43 @@ interface BookRendererProps {
   location: ReadingLocation;
   settings: ReaderSettings;
   onLocationChange: (location: ReadingLocation, completed?: boolean) => void;
+  onSettingsChange: (partial: Partial<ReaderSettings>) => void;
+  onSettingsOpenChange?: (open: boolean) => void;
   onReady: () => void;
   jumpRequest?: { location: ReadingLocation; nonce: number } | null;
   keyboardEnabled: boolean;
   onTextSelection?: (selection: ReaderTextSelection) => void;
-  onTiltChange?: (tilt: number) => void;
-  onClose?: () => void;
+  onOpenNotes: (trigger: HTMLButtonElement) => void;
+  bookRef?: React.RefObject<InteractiveBookHandle | null>;
+  settingsExtra?: React.ReactNode;
+}
+
+function toBookReadingSettings(settings: ReaderSettings, hideToolbar: boolean): BookReadingSettings {
+  return {
+    font: settings.fontFamily === "serif" ? "song" : settings.fontFamily === "sans" ? "hei" : "kai",
+    fontSize: settings.fontSize,
+    lineHeight: settings.lineHeight,
+    paragraphSpacing: settings.paragraphSpacing,
+    padding: settings.pageMargin,
+    align: settings.alignment,
+    curvature: settings.curvature,
+    gutterDepth: settings.gutterDepth,
+    hideToolbar,
+  };
+}
+
+function toReaderSettingsPatch(patch: BookReadingSettings): Partial<ReaderSettings> {
+  const result: Partial<ReaderSettings> = {};
+  if (patch.font !== undefined) result.fontFamily = patch.font === "song" ? "serif" : patch.font === "hei" ? "sans" : "kai";
+  if (patch.fontSize !== undefined) result.fontSize = patch.fontSize;
+  if (patch.lineHeight !== undefined) result.lineHeight = patch.lineHeight;
+  if (patch.paragraphSpacing !== undefined) result.paragraphSpacing = patch.paragraphSpacing;
+  if (patch.padding !== undefined) result.pageMargin = patch.padding;
+  if (patch.align !== undefined) result.alignment = patch.align;
+  if (patch.curvature !== undefined) result.curvature = patch.curvature;
+  if (patch.gutterDepth !== undefined) result.gutterDepth = patch.gutterDepth;
+  if (patch.hideToolbar !== undefined) result.focusMode = patch.hideToolbar;
+  return result;
 }
 
 function useObjectUrl(blob?: Blob) {
@@ -66,7 +86,7 @@ function useObjectUrl(blob?: Blob) {
 
 function toPageContent(page: ReaderPage, index: number, settings: TextLayoutSettings, annotations: readonly ReaderAnnotation[]) {
   if (page.kind === "image") {
-    return <div className="book-image-page"><img src={page.src} alt={`第 ${index + 1} 页`} /></div>;
+    return <div className="book-image-page"><img src={page.src} alt={page.alt ?? `第 ${index + 1} 页`} /></div>;
   }
   const marks = textAnnotations(page, index, annotations);
   const typography = {
@@ -81,7 +101,7 @@ function toPageContent(page: ReaderPage, index: number, settings: TextLayoutSett
   return (
     <div className="book-text-page" style={typography}>
       {page.title && <h3>{page.title}</h3>}
-      <div data-reader-selectable="true" data-reader-source-index={index} className="book-text-body">
+      <div data-book-selectable="true" data-reader-source-index={index} className="book-text-body">
         {splitReaderParagraphs(page.text).map((paragraph) => (
           <p key={paragraph.start}>
             {highlightedText(paragraph.text, paragraph.start, marks).map((run) => run.annotation || run.note ? (
@@ -151,6 +171,8 @@ function useReaderCover(book: BookMeta) {
     image.onload = async () => {
       if (cancelled || image.naturalWidth >= 800) return;
       try {
+        const { renderPdfCover } = await import("@/parsers/pdf");
+        if (cancelled) return;
         const next = await renderPdfCover(pdfBlob);
         if (!cancelled) {
           setUpgraded({ source: book.cover, value: next });
@@ -171,7 +193,7 @@ function useReaderCover(book: BookMeta) {
 
 function locationForSelectionEnd(book: BookMeta, node: Node, offset: number, container: HTMLElement): ReadingLocation | null {
   const element = node instanceof Element ? node : node.parentElement;
-  const textBody = element?.closest<HTMLElement>("[data-reader-selectable]");
+  const textBody = element?.closest<HTMLElement>("[data-book-selectable]");
   if (!textBody || !container.contains(textBody)) return null;
   const face = textBody.closest<HTMLElement>("[data-book-source-face]");
   const index = Number(textBody.dataset.readerSourceIndex);
@@ -224,11 +246,12 @@ function useTextSelection(book: BookMeta, ref: React.RefObject<HTMLDivElement | 
 }
 
 export const BookRenderer: React.FC<BookRendererProps> = ({
-  book, location, settings, onLocationChange, onReady, jumpRequest = null,
-  keyboardEnabled, onTextSelection, onTiltChange, onClose,
+  book, location, settings, onLocationChange, onSettingsChange, onSettingsOpenChange, onReady, jumpRequest = null,
+  keyboardEnabled, onTextSelection, onOpenNotes, bookRef: interactiveBookRef, settingsExtra,
 }) => {
   const { ref, size } = useElementSize<HTMLDivElement>();
-  const bookRef = useRef<ReaderBookHandle>(null);
+  const localBookRef = useRef<InteractiveBookHandle>(null);
+  const bookRef = interactiveBookRef ?? localBookRef;
   const appliedJump = useRef(0);
   const [interactiveReady, setInteractiveReady] = useState(false);
   const pdfUrl = useObjectUrl(book.pdfBlob);
@@ -239,14 +262,48 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
   const readerCover = useReaderCover(book);
   const pageImages = useMemo(() => imageBook ? imagePageUrls(book.pages) : undefined, [imageBook, book.pages]);
   const { fontFamily, fontSize, lineHeight, paragraphSpacing, alignment } = settings;
+  // Only annotations printed on the paper can change pagination. Clipping a
+  // bookmark should preserve the mounted sheets and the focused ribbon button.
+  const selectPrinted = useShallow((annotations: BookMeta["annotations"]) =>
+    annotations?.filter(item => item.kind === "highlight" || item.kind === "note") ?? []);
+  const printed = selectPrinted(book.annotations);
   const bookPages = useMemo(() => toBookPages(book.pages, {
     fontFamily, fontSize, lineHeight, paragraphSpacing, alignment,
-  }, book.annotations ?? []), [book.pages, book.annotations, fontFamily, fontSize, lineHeight, paragraphSpacing, alignment]);
+  }, printed), [book.pages, printed, fontFamily, fontSize, lineHeight, paragraphSpacing, alignment]);
   const theme = READER_THEMES[settings.theme];
   const insideMargin = settings.pageMargin;
+  const publication = useMemo(() => ({
+    details: [{ label: "文件格式", value: book.format.toUpperCase() }],
+  }), [book.format]);
+  const endnote = useMemo(() => {
+    const notes = printed.filter(({ kind }) => kind === "note");
+    const latest = notes.reduce<ReaderAnnotation | undefined>((last, note) =>
+      !last || (note.updatedAt ?? note.createdAt ?? 0) >= (last.updatedAt ?? last.createdAt ?? 0) ? note : last, undefined);
+    const excerpt = latest?.note || latest?.title || latest?.quote;
+    return <div className="reader-endnote">
+      {excerpt && <blockquote className="reader-endnote-excerpt">{excerpt}</blockquote>}
+      <button type="button" className="reader-endnote-open" onClick={(event) => onOpenNotes(event.currentTarget)}>
+        <NotebookPen size={15} aria-hidden="true" />
+        {notes.length ? `查看笔记（${notes.length}）` : "写下第一则笔记"}
+      </button>
+    </div>;
+  }, [printed, onOpenNotes]);
+  const mode = settings.mode === "auto" ? size.width >= 760 ? "double" : "single" : settings.mode;
+  const spread = mode === "double" ? 2 : 1;
+  const zoom = fixedMedia ? settings.zoom : 1;
+  const pageSize = pageAspect === null ? null : fitReadingPage(size.width, size.height, pageAspect, spread,
+    fixedMedia ? settings.mediaFit : "page", zoom);
+  const narrowPage = fixedMedia && pageSize && pageSize.width < 350 ? pageSize.width : 0;
   const design = useMemo(() => ({
     frontCover: { image: readerCover, title: "" },
-    spine: { title: book.title, jointArtwork: true },
+    spine: { title: book.title, jointArtwork: "cover" as const },
+    backMatter: {
+      content: <><p>感谢读到这里。</p><p>在卷末的「读书札记」写下你的感想。</p></>,
+    },
+    bindingPages: {
+      backEndpaper: { pattern: "plain" as const, content: endnote },
+      backInsideCover: { pattern: "plain" as const, footer: null },
+    },
     paper: {
       color: theme.paper,
       background: theme.paper,
@@ -254,21 +311,20 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
       mutedColor: theme.paperText,
       ruleColor: `${theme.paperText}35`,
       fontFamily: READER_FONT_FAMILIES[fontFamily],
-      padding: fixedMedia ? 0 : insideMargin,
+      // Full-bleed artwork uses its own page surface. The surrounding printed
+      // matter still needs the engine's mirrored margins, including in its layout probe.
+      padding: fixedMedia ? undefined : insideMargin,
+      sidePadding: narrowPage ? { outer: Math.round(narrowPage * .08), gutter: Math.round(narrowPage * .1) } : undefined,
       curvature: settings.curvature,
       gutterDepth: settings.gutterDepth,
       mediaLayout: fixedMedia ? "full" as const : "inset" as const,
       mediaFit: "contain" as const,
     },
-  }), [readerCover, book.title, theme, fontFamily, fixedMedia, insideMargin, settings.curvature, settings.gutterDepth]);
-  const mode = settings.mode === "auto" ? size.width >= 760 ? "double" : "single" : settings.mode;
-  const spread = mode === "double" ? 2 : 1;
-  const zoom = fixedMedia ? settings.zoom : 1;
-  const pageSize = pageAspect === null ? null : fitReadingPage(size.width, size.height, pageAspect, spread,
-    fixedMedia ? settings.mediaFit : "page", zoom);
+  }), [readerCover, book.title, theme, fontFamily, fixedMedia, insideMargin, narrowPage, settings.curvature, settings.gutterDepth, endnote]);
   const widePage = pageSize ? pageSize.width * spread + (spread === 2 ? 80 : 40) > size.width + 2 : false;
   const panning = fixedMedia && (zoom > 1 || widePage);
   const position = toBookPosition(book, location);
+  const readingSettings = toBookReadingSettings(settings, settings.focusMode && !panning);
   const handlePosition = useCallback((next: ReadingLocation, completed?: boolean) => {
     onLocationChange(clampLocation(book, fromBookPosition(book, next)), completed);
   }, [book, onLocationChange]);
@@ -283,7 +339,6 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
       if (finished) return;
       finished = true;
       observer.disconnect();
-      clearTimeout(timeout);
       container.removeEventListener("load", check, true);
       setInteractiveReady(true);
       onReady();
@@ -303,11 +358,9 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
     const observer = new MutationObserver(check);
     observer.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-book-pagination-ready", "data-book-view", "data-book-loading", "data-book-open", "src"] });
     container.addEventListener("load", check, true);
-    const timeout = setTimeout(finish, 5000);
     check();
     return () => {
       observer.disconnect();
-      clearTimeout(timeout);
       container.removeEventListener("load", check, true);
     };
   }, [fixedMedia, onReady, ref]);
@@ -335,39 +388,43 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
       attributeFilter: ["data-book-pagination-ready", "data-book-loading", "aria-busy", "data-book-view"] });
     applyJump();
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [jumpRequest, interactiveReady, book, ref]);
+  }, [jumpRequest, interactiveReady, book, bookRef, ref]);
 
   return (
-    <div ref={ref} className="reader-book-viewport" data-reader-pan={panning ? "true" : undefined}>
+    <div ref={ref} className="reader-book-viewport" data-book-pan={panning ? "true" : undefined}>
       {book.pdfBlob && !pdfUrl ? (
         <span className="sr-only" role="status">正在载入书籍</span>
       ) : pageSize ? (
         <div className="reader-book-scroll-content" style={{
+          "--reader-page-height": `${pageSize.height}px`,
+          "--reader-text-margin": `${insideMargin}px`,
           minWidth: pageSize.width * spread + (spread === 2 ? 80 : 40),
-          minHeight: Math.max(size.height, pageSize.height + (settings.focusMode ? 32 : 140)),
-        }}>
-          <ReaderBook
+        } as React.CSSProperties}>
+          <InteractiveBook
             ref={bookRef}
             className="reading-book"
             pages={bookPages}
             pdfUrl={pdfUrl}
             pageImages={pdfUrl ? undefined : pageImages}
-            qiyuePosition={position}
-            qiyueOnPositionChange={handlePosition}
-            qiyueReducedMotion={settings.reducedMotion}
-            qiyueSourceCount={Math.max(1, book.pages.length)}
+            readingLocation={position}
+            onReadingLocationChange={handlePosition}
+            reducedMotion={settings.reducedMotion}
             bookTitle={book.title}
+            publication={publication}
             design={design}
             defaultOpen
             mode={mode}
-            showNavigation={!settings.focusMode}
+            readingSettings={readingSettings}
+            onReadingSettingsChange={(patch) => onSettingsChange(toReaderSettingsPatch(patch))}
+            onPageTurnStyleChange={(turnStyle) => onSettingsChange({ turnStyle })}
+            onSoundChange={(sound) => onSettingsChange({ sound })}
+            onReadingSettingsOpenChange={onSettingsOpenChange}
+            readingSettingsExtra={settingsExtra}
             openTilt={settings.tilt}
-            onOpenTiltChange={onTiltChange}
-            showOpenTiltControl={false}
+            onOpenTiltChange={(tilt) => onSettingsChange({ tilt })}
             pageTurnStyle={settings.turnStyle}
             enableSound={settings.sound}
             enableKeyboard={keyboardEnabled}
-            onClose={onClose}
             loadingContent={<span className="reader-book-loading" role="status">正在整理书页…</span>}
             width={pageSize.width}
             height={pageSize.height}

@@ -1,24 +1,28 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ArrowRight, Trash2 } from "lucide-react";
-import type { BookMeta } from "@/domain/book";
+import type { ShelfBook } from "@/domain/book";
 import type { BookTransitionOrigin } from "@/app/bookTransition";
 import { useCoverPalette } from "@/features/shelf/coverPalette";
-import { bookBlurb, bookPreviewMeta } from "@/features/shelf/bookPreview";
-import { formatLabel, shelfBookShape } from "@/features/shelf/shelfGeometry";
+import { bookBlurb, bookPreviewMeta, shelfReadLabel } from "@/features/shelf/bookPreview";
+import { formatLabel, selectedBookProjection, SHELF_SELECTED_ANGLE, shelfBookShape, type ShelfGeometry } from "@/features/shelf/shelfGeometry";
 import "@/features/shelf/components/ShelfBookCard.css";
 
 interface ShelfBookCardProps {
-  book: BookMeta;
+  book: ShelfBook;
+  geometry: ShelfGeometry;
+  sample: boolean;
   active: boolean;
   previewOpen: boolean;
   onSelect: () => void;
   onPreview: () => void;
   onRead: (origin: BookTransitionOrigin | null) => void;
-  onRemove: () => void;
+  onRemove?: () => void;
 }
 
 export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
   book,
+  geometry,
+  sample,
   active,
   previewOpen,
   onSelect,
@@ -26,10 +30,11 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
   onRead,
   onRemove,
 }) => {
-  const spreadRef = useRef<HTMLDivElement>(null);
+  const previewCoverRef = useRef<HTMLDivElement>(null);
   const [coverFailed, setCoverFailed] = useState(false);
   const palette = useCoverPalette(book);
   const shape = useMemo(() => shelfBookShape(book), [book]);
+  const projection = selectedBookProjection(geometry, shape.spineScale);
   const showCover = Boolean(book.cover) && !coverFailed;
   const format = formatLabel(book.format);
   const isPreview = active && previewOpen;
@@ -40,12 +45,16 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
   };
 
   const openFromSpread = () => {
-    const rect = spreadRef.current?.getBoundingClientRect();
+    const rect = previewCoverRef.current?.getBoundingClientRect();
     onRead(rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null);
   };
 
   const style = {
     "--spine-scale": shape.spineScale,
+    "--book-perspective": `${projection.perspective}px`,
+    "--selected-angle": `${SHELF_SELECTED_ANGLE}deg`,
+    "--selected-binding": `${projection.spineWidth}px`,
+    "--selected-width": `${projection.width}px`,
     "--book-height": active ? "1" : String(shape.heightScale),
     "--spine-base": palette.base,
     "--spine-highlight": palette.highlight,
@@ -65,40 +74,41 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
         type="button"
         className="shelf-book-trigger"
         onClick={handleTrigger}
-        aria-label={active ? `打开 ${book.title}` : `查看 ${book.title}`}
+        aria-label={active ? `预览 ${book.title}` : `查看 ${book.title}`}
         aria-hidden={isPreview || undefined}
         tabIndex={isPreview ? -1 : 0}
         title={active ? `打开《${book.title}》预览` : `抽出《${book.title}》看看`}
       >
-        <span className="shelf-book-spine" aria-hidden="true">
-          <span className="shelf-book-spine-title">{book.title}</span>
-          <span className="shelf-book-spine-foot">{format}</span>
-        </span>
-        <span className="shelf-book-cover" aria-hidden="true">
-          {showCover ? (
-            <img
-              className="shelf-book-cover-art"
-              src={book.cover}
-              alt=""
-              draggable={false}
-              onError={() => setCoverFailed(true)}
-            />
-          ) : (
-            <span className="shelf-book-cover-fallback">
-              <strong>{book.title}</strong>
-              <small>{format} · 栖页藏书</small>
-            </span>
-          )}
+        <span className="shelf-book-solid" aria-hidden="true">
+          <span className="shelf-book-spine">
+            <span className="shelf-book-spine-title">{book.title}</span>
+            <span className="shelf-book-spine-foot">{format}</span>
+          </span>
+          <span className="shelf-book-cover">
+            {showCover ? (
+              <img
+                className="shelf-book-cover-art"
+                src={book.cover}
+                alt=""
+                draggable={false}
+                onError={() => setCoverFailed(true)}
+              />
+            ) : (
+              <span className="shelf-book-cover-fallback">
+                <strong>{book.title}</strong>
+                <small>{format} · 栖页藏书</small>
+              </span>
+            )}
+          </span>
         </span>
       </button>
       <div
-        ref={spreadRef}
         className="shelf-book-spread"
         role="group"
         aria-label={`《${book.title}》预览`}
         aria-hidden={!isPreview}
       >
-        <div className="shelf-preview-cover">
+        <div ref={previewCoverRef} className="shelf-preview-cover">
           {showCover ? (
             <img src={book.cover} alt="" draggable={false} onError={() => setCoverFailed(true)} />
           ) : (
@@ -110,9 +120,9 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
         </div>
         <div className="shelf-preview-page">
           <div className="shelf-preview-copy">
-            <p className="shelf-preview-meta">{bookPreviewMeta(book)}</p>
+            <p className="shelf-preview-meta">{isPreview && bookPreviewMeta(book)}</p>
             <h3 className="shelf-preview-title">{book.title}</h3>
-            <p className="shelf-preview-blurb">{bookBlurb(book)}</p>
+            <p className="shelf-preview-blurb">{isPreview && bookBlurb(book)}</p>
           </div>
           <button
             type="button"
@@ -120,12 +130,12 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
             onClick={openFromSpread}
             tabIndex={isPreview ? 0 : -1}
           >
-            <span>阅读全书</span>
+            <span>{shelfReadLabel(book, sample)}</span>
             <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       </div>
-      <button
+      {onRemove && <button
         type="button"
         className="shelf-book-remove"
         onClick={onRemove}
@@ -133,7 +143,7 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
         title="从书架移除"
       >
         <Trash2 size={13} aria-hidden="true" />
-      </button>
+      </button>}
     </div>
   );
 };

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" viewBox="0 0 400 560">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17383b"/><stop offset="1" stop-color="#17383b" stop-opacity=".82"/></linearGradient></defs>
+  <rect width="400" height="560" fill="url(#g)"/>
+  <rect x="0" y="0" width="14" height="560" fill="#17383b" style="filter:brightness(.72)"/>
+  <rect x="14" y="0" width="3" height="560" fill="#000" opacity=".25"/>
+  <rect x="42" y="42" width="316" height="476" fill="none" stroke="#e9f2e8" stroke-opacity=".28" stroke-width="1"/>
+  <g fill="#8db5a8"><circle cx="94" cy="238" r="5"/><circle cx="147" cy="238" r="8"/><circle cx="200" cy="238" r="11"/><circle cx="253" cy="238" r="5"/><circle cx="306" cy="238" r="8"/><circle cx="94" cy="271" r="8"/><circle cx="147" cy="271" r="11"/><circle cx="200" cy="271" r="5"/><circle cx="253" cy="271" r="8"/><circle cx="306" cy="271" r="11"/><circle cx="94" cy="304" r="11"/><circle cx="147" cy="304" r="5"/><circle cx="200" cy="304" r="8"/><circle cx="253" cy="304" r="11"/><circle cx="306" cy="304" r="5"/><circle cx="94" cy="337" r="5"/><circle cx="147" cy="337" r="8"/><circle cx="200" cy="337" r="11"/><circle cx="253" cy="337" r="5"/><circle cx="306" cy="337" r="8"/><circle cx="94" cy="370" r="8"/><circle cx="147" cy="370" r="11"/><circle cx="200" cy="370" r="5"/><circle cx="253" cy="370" r="8"/><circle cx="306" cy="370" r="11"/><circle cx="94" cy="403" r="11"/><circle cx="147" cy="403" r="5"/><circle cx="200" cy="403" r="8"/><circle cx="253" cy="403" r="11"/><circle cx="306" cy="403" r="5"/><circle cx="94" cy="436" r="5"/><circle cx="147" cy="436" r="8"/><circle cx="200" cy="436" r="11"/><circle cx="253" cy="436" r="5"/><circle cx="306" cy="436" r="8"/></g>
+  <text x="48" y="120" fill="#e9f2e8" font-family="'Songti SC','STSong','Noto Serif CJK SC',Georgia,serif" font-size="44" font-weight="700" letter-spacing="2"><tspan x="48" dy="0">深度工作</tspan></text>
+  <text x="48" y="514" fill="#e9f2e8" font-family="'Avenir Next','PingFang SC',sans-serif" font-size="12" letter-spacing="3" opacity=".78">栖页藏书 · QIYUE EDITION</text>
+  <rect x="336" y="494" width="18" height="18" fill="#8db5a8"/>
+</svg>

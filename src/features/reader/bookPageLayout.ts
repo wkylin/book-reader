@@ -30,7 +30,7 @@ export function fitReadingPage(
   if (containerWidth <= 0 || containerHeight <= 0) return null;
   const maxHeight = Math.max(220, containerHeight - 160);
   const availableWidth = Math.max(120, Math.floor((containerWidth - (spread === 2 ? 96 : 40)) / spread));
-  const fitWidth = fit === "width" ? availableWidth : Math.min(availableWidth, Math.round(maxHeight * aspect));
+  const fitWidth = fit === "width" ? availableWidth : Math.min(availableWidth, Math.floor(maxHeight * aspect));
   const width = Math.max(1, Math.round(fitWidth * zoom));
   return { width, height: Math.round(width / aspect) };
 }

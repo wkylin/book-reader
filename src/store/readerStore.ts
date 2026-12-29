@@ -8,17 +8,20 @@ import {
   locationProgress,
   locationToLeaf,
   type BookMeta,
+  type ShelfBook,
   type ReaderAnnotation,
   type ReadingLocation,
 } from "../domain/book.ts";
 import type { BookTransitionOrigin } from "../app/bookTransition";
-import { createStarterComic, createStarterLibrary } from "../data/starterBooks.ts";
+import { createStarterLibrary } from "../data/starterBooks.ts";
 import { DEFAULT_READER_SETTINGS, normalizeSettingsPatch, type ReaderSettings } from "../domain/reader.ts";
+import { loadFullBook } from "../infrastructure/bookStorage.ts";
+import { migratePreferences, preferenceStorage, restoreSamples, sampleChanges, type ShelfPreferences } from "./shelfPreferences.ts";
 export type { ReaderSettings } from "../domain/reader.ts";
 
 export type ShelfSource = "mine" | "sample";
 
-function updateBook(list: BookMeta[], id: string, update: (book: BookMeta) => BookMeta): BookMeta[] {
+function updateBook<T extends ShelfBook>(list: T[], id: string, update: (book: T) => T): T[] {
   let changed = false;
   const next = list.map((book) => {
     if (book.id !== id) return book;
@@ -31,7 +34,8 @@ function updateBook(list: BookMeta[], id: string, update: (book: BookMeta) => Bo
 
 interface ReaderStore {
   /** The reader's own imported library, persisted in IndexedDB. */
-  library: BookMeta[];
+  library: ShelfBook[];
+  bookLoadError: string | null;
   /** Editable copy of the built-in showcase library, kept separate from library. */
   sampleLibrary: BookMeta[];
   /** null means "choose automatically": own books when present, otherwise the sample shelf. */
@@ -40,7 +44,7 @@ interface ReaderStore {
   transitionOrigin: BookTransitionOrigin | null;
   view: "shelf" | "reading";
   settings: ReaderSettings;
-  setLibrary: (books: BookMeta[]) => void;
+  setLibrary: (books: ShelfBook[]) => void;
   setShelfSource: (source: ShelfSource) => void;
   resetSampleLibrary: () => void;
   openBook: (id: string, origin?: BookTransitionOrigin | null) => void;
@@ -55,7 +59,10 @@ interface ReaderStore {
   setSettings: (partial: Partial<ReaderSettings>) => void;
   resetSettings: () => void;
   setBookSettings: (id: string, partial: Partial<ReaderSettings>) => void;
+  clearBookSettings: (id: string, keys: readonly (keyof ReaderSettings)[]) => void;
   resetBookSettings: (id: string) => void;
+  getFullBook: (id: string) => Promise<BookMeta>;
+  restoreBook: (book: BookMeta, source: ShelfSource, index: number) => void;
   addBook: (book: BookMeta) => void;
   removeBook: (id: string) => void;
   updateBookCover: (id: string, cover: string) => void;
@@ -63,7 +70,7 @@ interface ReaderStore {
 
 function updateStoredBook(state: ReaderStore, id: string, update: (book: BookMeta) => BookMeta): Partial<ReaderStore> {
   if (state.library.some((book) => book.id === id)) {
-    const library = updateBook(state.library, id, update);
+    const library = updateBook(state.library, id, book => "contentInfo" in book ? book : update(book));
     return library === state.library ? state : { library };
   }
   const sampleLibrary = updateBook(state.sampleLibrary, id, update);
@@ -106,12 +113,15 @@ function withBookmarkToggled(book: BookMeta, target: ReadingLocation): BookMeta 
   }]);
 }
 
+let openRequest = 0;
+
 export const useReaderStore = create<ReaderStore>()(
-  persist(
-    (set) => ({
+  persist<ReaderStore, [], [], ShelfPreferences>(
+    (set, get) => ({
       library: [],
       sampleLibrary: createStarterLibrary(),
-      shelfSource: "sample",
+      shelfSource: null,
+      bookLoadError: null,
       activeBookId: null,
       transitionOrigin: null,
       view: "shelf",
@@ -119,8 +129,36 @@ export const useReaderStore = create<ReaderStore>()(
       setLibrary: (library) => set({ library }),
       setShelfSource: (shelfSource) => set({ shelfSource }),
       resetSampleLibrary: () => set({ sampleLibrary: createStarterLibrary() }),
-      openBook: (activeBookId, transitionOrigin = null) => set({ activeBookId, transitionOrigin, view: "reading" }),
-      closeBook: () => set({ view: "shelf", activeBookId: null, transitionOrigin: null }),
+      getFullBook: async (id) => {
+        const state = get();
+        const book = state.library.find(entry => entry.id === id) ?? state.sampleLibrary.find(entry => entry.id === id);
+        if (!book) throw new Error("书籍已从书架移除。");
+        return "contentInfo" in book ? loadFullBook(book) : book;
+      },
+      openBook: (activeBookId, transitionOrigin = null) => {
+        const state = get();
+        const entry = state.library.find(book => book.id === activeBookId) ?? state.sampleLibrary.find(book => book.id === activeBookId);
+        if (!entry) return;
+        performance.clearMarks("qiyue:open-book");
+        performance.mark("qiyue:open-book");
+        const request = ++openRequest;
+        const lastReadAt = Date.now();
+        set({ activeBookId, transitionOrigin, view: "reading", bookLoadError: null });
+        if (!("contentInfo" in entry)) {
+          set(current => updateStoredBook(current, activeBookId, book => ({ ...book, lastReadAt })));
+          return;
+        }
+        void loadFullBook(entry).then(full => {
+          if (request !== openRequest || get().activeBookId !== activeBookId) return;
+          set(current => ({ library: updateBook(current.library, activeBookId, () => ({ ...full, lastReadAt })) }));
+        }).catch(() => {
+          if (request === openRequest && get().activeBookId === activeBookId) set({ bookLoadError: "无法读取这本书的正文，请重试或返回书架。" });
+        });
+      },
+      closeBook: () => {
+        openRequest++;
+        set({ view: "shelf", activeBookId: null, transitionOrigin: null, bookLoadError: null });
+      },
       setProgress: (id, progress) => set((state) => updateStoredBook(state, id, (book) => {
         const normalized = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0;
         return book.progress === normalized ? book : { ...book, progress: normalized };
@@ -175,10 +213,30 @@ export const useReaderStore = create<ReaderStore>()(
       setBookSettings: (id, partial) => set((state) => updateStoredBook(state, id, (book) => ({
         ...book, readingSettings: { ...normalizeSettingsPatch(book.readingSettings), ...normalizeSettingsPatch(partial) },
       }))),
+      clearBookSettings: (id, keys) => set((state) => updateStoredBook(state, id, (book) => {
+        if (!book.readingSettings || keys.length === 0) return book;
+        const next = { ...book.readingSettings };
+        let changed = false;
+        for (const key of keys) {
+          if (key in next) {
+            delete next[key];
+            changed = true;
+          }
+        }
+        if (!changed) return book;
+        return { ...book, readingSettings: Object.keys(next).length ? next : undefined };
+      })),
       resetBookSettings: (id) => set((state) => updateStoredBook(state, id, (book) => book.readingSettings
         ? { ...book, readingSettings: undefined }
         : book)),
-      addBook: (book) => set((state) => ({ library: [...state.library, book] })),
+      restoreBook: (book, source, index) => set(state => {
+        const key = source === "mine" ? "library" : "sampleLibrary";
+        if (state[key].some(entry => entry.id === book.id)) return state;
+        const position = Math.max(0, Math.min(index, state[key].length));
+        return { [key]: [...state[key].slice(0, position), book, ...state[key].slice(position)] };
+      }),
+      addBook: (book) => set((state) => state.library.some(entry => entry.id === book.id)
+        ? state : { library: [...state.library, book] }),
       removeBook: (id) => set((state) => {
         const library = state.library.some((book) => book.id === id)
           ? state.library.filter((book) => book.id !== id)
@@ -194,28 +252,17 @@ export const useReaderStore = create<ReaderStore>()(
     }),
     {
       name: "qiyue-reader-settings",
-      version: 1,
-      partialize: (state) => ({
-        settings: state.settings,
-        sampleLibrary: state.sampleLibrary,
-      }),
-      migrate: (persisted, version) => {
-        const saved = persisted as Partial<ReaderStore> | undefined;
-        const books = Array.isArray(saved?.sampleLibrary) ? saved.sampleLibrary : createStarterLibrary();
-        const comic = createStarterComic();
-        return {
-          settings: { ...DEFAULT_READER_SETTINGS, ...normalizeSettingsPatch(saved?.settings) },
-          // The old showcase only contained text books. Add the new sample once,
-          // respecting all earlier edits and removals to the user's showcase.
-          sampleLibrary: version < 1 && !books.some((book) => book.id === comic.id) ? [...books, comic] : books,
-        };
-      },
+      version: 2,
+      storage: preferenceStorage,
+      partialize: state => ({ settings: state.settings, shelfSource: state.shelfSource, samples: sampleChanges(state.sampleLibrary) }),
+      migrate: migratePreferences,
       merge: (persisted, current) => {
-        const saved = persisted as Partial<ReaderStore> | undefined;
+        const saved = persisted as ShelfPreferences | undefined;
         return {
           ...current,
           settings: { ...DEFAULT_READER_SETTINGS, ...normalizeSettingsPatch(saved?.settings) },
-          sampleLibrary: Array.isArray(saved?.sampleLibrary) ? saved.sampleLibrary : current.sampleLibrary,
+          shelfSource: saved?.shelfSource === "mine" || saved?.shelfSource === "sample" ? saved.shelfSource : null,
+          sampleLibrary: restoreSamples(saved?.samples),
         };
       },
     },

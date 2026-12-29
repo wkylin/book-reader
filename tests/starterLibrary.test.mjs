@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { STARTER_BOOKS, createStarterLibrary } from "../src/data/starterBooks.ts";
 import { getTocLocation, imagePageUrls, isImageBook, readingLeafCount } from "../src/domain/book.ts";
 
@@ -28,7 +29,7 @@ test("starter library preserves the original showcase order and adds a single co
 test("original text starter books have artwork and readable sample pages", () => {
   for (const book of STARTER_BOOKS.filter((book) => book.format !== "cbz")) {
     assert.match(book.id, /^starter-\d{2}$/);
-    assert.match(book.cover, /^data:image\/svg\+xml;charset=utf-8,/);
+    assert.match(readFileSync(new URL("../public/" + book.cover, import.meta.url), "utf8"), /<svg/);
     assert.equal(book.pages.length, 4);
     assert.equal(book.toc.length, 4);
     assert.ok(book.pages.every((page) => page.kind === "text" && page.text.trim().length > 20));
@@ -44,7 +45,7 @@ test("the starter comic contains six image faces and physical page navigation", 
   const comic = comics[0];
   assert.equal(comic.id, "starter-17");
   assert.equal(comic.sourceFile, "云端邮局.cbz");
-  assert.match(comic.cover, /^data:image\//);
+  assert.equal(comic.cover, comic.pages[0].src);
   assert.equal(comic.faceCount, 6);
   assert.equal(comic.pages.length, comic.faceCount);
   assert.ok(isImageBook(comic));
@@ -52,7 +53,7 @@ test("the starter comic contains six image faces and physical page navigation", 
   const images = imagePageUrls(comic.pages);
   assert.equal(images.length, 6);
   assert.equal(new Set(images).size, 6);
-  for (const image of images) assert.match(image, /^data:image\/(?:webp|png|jpeg);base64,/);
+  for (const image of images) assert.equal(readFileSync(new URL("../public/" + image, import.meta.url)).toString("ascii", 8, 12), "WEBP");
   assert.ok(comic.toc.length > 1);
   let previous = -1;
   for (const entry of comic.toc) {
@@ -70,6 +71,7 @@ test("createStarterLibrary returns independent copies", () => {
   const first = createStarterLibrary();
   const second = createStarterLibrary();
   assert.deepEqual(first, second);
+  assert.ok(first.every(book => book.progress === 0 && !book.bookmarks.length));
   first[0].progress = 1;
   first[0].bookmarks.push(3);
   first[0].pages.pop();
@@ -103,7 +105,9 @@ test("an existing sample shelf gets the comic once without losing edits or resto
     const store = useReaderStore.getState;
     assert.deepEqual(store().sampleLibrary, [...existing, books.at(-1)]);
     assert.equal(store().settings.theme, "dark");
-    assert.equal(JSON.parse(saved.get(key)).version, 1);
+    assert.equal(JSON.parse(saved.get(key)).version, 2);
+    assert.equal(JSON.parse(saved.get(key)).state.sampleLibrary, undefined);
+    assert.ok(saved.get(key).length < 3000);
 
     // Handles older shelves that already contain the new sample, preserving its progress.
     const existingComic = { ...books.at(-1), progress: 0.5, bookmarks: [1] };
@@ -119,6 +123,30 @@ test("an existing sample shelf gets the comic once without losing edits or resto
     assert.deepEqual(store().sampleLibrary, books);
   } finally {
     if (oldWindow) Object.defineProperty(globalThis, "window", oldWindow);
+    else delete globalThis.window;
+  }
+});
+
+test("missing storage access or corrupt preferences leave the shelf usable", async () => {
+  const { preferenceStorage, restoreSamples } = await import("../src/store/shelfPreferences.ts");
+  const windowBefore = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const settings = { state: { settings: { theme: "dark" }, shelfSource: "mine" }, version: 2 };
+  try {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: {
+      get localStorage() { throw new Error("browser storage denied"); },
+    } });
+    assert.equal(preferenceStorage.getItem("prefs"), null);
+    assert.doesNotThrow(() => preferenceStorage.setItem("prefs", settings));
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: {
+      getItem: () => "broken JSON", setItem: () => { throw new Error("quota"); },
+    } } });
+    assert.equal(preferenceStorage.getItem("prefs"), null);
+    assert.doesNotThrow(() => preferenceStorage.setItem("prefs", settings));
+    const samples = restoreSamples({ removed: {}, edits: { "starter-01": { bookmarks: null } } });
+    assert.equal(samples.length, 17);
+    assert.deepEqual(samples[0].bookmarks, []);
+  } finally {
+    if (windowBefore) Object.defineProperty(globalThis, "window", windowBefore);
     else delete globalThis.window;
   }
 });

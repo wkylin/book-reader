@@ -54,11 +54,23 @@
   display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px;
   border: 1px solid var(--reader-border); border-radius: 5px; padding: 7px 9px; color: var(--reader-muted);
 }
-.reader-annotation-search input { width: 100%; min-width: 0; color: var(--reader-text); font-size: 13px; outline: none; }
-.reader-annotation-tools select {
-  color: var(--reader-text); max-width: 95px; font-size: 12px;
-  border: 1px solid var(--reader-border); border-radius: 5px; padding: 6px;
-  background: var(--reader-panel);
+.reader-annotation-search:focus-within { border-color: var(--reader-accent); }
+.reader-annotation-search input {
+  width: 100%; min-width: 0; border: 0; background: transparent;
+  color: var(--reader-text); font-size: 13px; outline: none;
+}
+.reader-annotation-search input:focus-visible { outline: none; }
+.reader-annotation-search input::-webkit-search-cancel-button { display: none; }
+.reader-annotation-sort {
+  --select-text: var(--reader-text);
+  --select-accent: var(--reader-accent);
+  --select-border: var(--reader-border);
+  --select-trigger-bg: var(--reader-panel);
+  --select-menu-bg: var(--reader-panel);
+  --select-gap: 6px;
+}
+.reader-annotation-sort .ui-select-trigger {
+  height: 100%;
 }
 .reader-annotation-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .reader-annotation-filters button, .reader-annotation-tag {

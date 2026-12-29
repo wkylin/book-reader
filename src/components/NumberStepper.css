@@ -1,0 +1,54 @@
+.number-stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid var(--reader-border, currentColor);
+  border-radius: 6px;
+  color: var(--reader-text, inherit);
+}
+
+.number-stepper:focus-within { border-color: var(--reader-accent, currentColor); }
+
+.number-stepper input {
+  appearance: textfield;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 0 2px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+}
+
+.number-stepper input:focus-visible { outline: none; }
+
+.number-stepper input::-webkit-inner-spin-button,
+.number-stepper input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.number-stepper button {
+  display: grid;
+  width: 30px;
+  place-items: center;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--reader-accent, currentColor);
+}
+
+.number-stepper button:enabled:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.number-stepper button:disabled { opacity: .35; }
+
+@media (pointer: coarse) {
+  .number-stepper { min-height: 44px; }
+  .number-stepper button { width: 36px; }
+  .number-stepper input { font-size: 16px; }
+}

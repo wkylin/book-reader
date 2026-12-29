@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { SUPPORTED_EXTENSIONS, type BookMeta } from "@/domain/book";
@@ -11,7 +11,7 @@ const IMPORT_FORMATS = ["PDF", "EPUB", "FB2", "TXT", "CBZ"];
 function importErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
   if (/worker|dynamically imported module/i.test(message)) {
-    return "PDF 解析组件加载失败，请刷新页面后重试。";
+    return "解析组件加载失败，请重试。";
   }
   if (/Supported files/i.test(message)) {
     return "暂不支持这种文件格式，请选择 PDF、EPUB、FB2、TXT 或 CBZ。";
@@ -22,6 +22,7 @@ function importErrorMessage(error: unknown): string {
   if (/not a valid EPUB/i.test(message)) return "这份 EPUB 文件无法读取，可能已损坏。";
   if (/not a valid FB2/i.test(message)) return "这份 FB2 文件无法读取，可能已损坏。";
   if (/does not contain any images/i.test(message)) return "这份 CBZ 压缩包里没有找到图片页面。";
+  if (/Unsupported TXT encoding/i.test(message)) return "无法识别文本编码，请另存为 UTF-8 后重试。";
   if (/pdf/i.test(message)) return "这份 PDF 文件无法读取，请确认文件完整后重试。";
   return "导入失败，请确认文件完整后重试。";
 }
@@ -30,57 +31,89 @@ export const ImportModal: React.FC<{ onAdd: (book: BookMeta) => void; onClose: (
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const request = useRef<AbortController | null>(null);
+  const cancelRequest = useCallback(() => request.current?.abort(), []);
   const reducedMotion = useReducedMotion();
+  const dismiss = useCallback(() => {
+    cancelRequest();
+    onClose();
+  }, [onClose, cancelRequest]);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        dismiss();
+      }
+      if (event.key !== "Tab") return;
+      const buttons = dialogRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+      if (!buttons?.length) return;
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      const outside = !dialogRef.current?.contains(document.activeElement);
+      if (event.shiftKey && (outside || document.activeElement === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (outside || document.activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      previous?.focus();
+      cancelRequest();
+      document.removeEventListener("keydown", onKeyDown, true);
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, [dismiss, cancelRequest]);
 
   const handleFile = async (file: File) => {
+    cancelRequest();
+    const current = new AbortController();
+    request.current = current;
     setError(null);
     setLoading(true);
     try {
       const parsed = await parseBookFile(file);
+      if (current.signal.aborted) return;
       if (parsed.pages.length === 0 && !parsed.pdfBlob) {
         throw new Error("This file does not contain any readable pages.");
       }
+      const uniqueId = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), (word) => word.toString(16).padStart(8, "0")).join("");
       const newBook: BookMeta = {
         ...parsed,
-        id: `${parsed.format}-${Date.now()}`,
+        id: `${parsed.format}-${uniqueId}`,
         title: parsed.title || "Untitled Book",
         progress: 0,
         bookmarks: [],
         sourceFile: file.name,
       };
       onAdd(newBook);
-      onClose();
+      dismiss();
     } catch (err) {
+      if (current.signal.aborted) return;
       console.error("book parse error", err);
       setError(importErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (!current.signal.aborted) setLoading(false);
     }
   };
 
   return (
     <motion.div
       className="import-overlay"
-      onClick={onClose}
+      onClick={dismiss}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: reducedMotion ? 0 : 0.2 }}
     >
       <motion.div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-title"
@@ -120,7 +153,7 @@ export const ImportModal: React.FC<{ onAdd: (book: BookMeta) => void; onClose: (
               <span className="import-dialog-eyebrow">添加到书架</span>
               <h3 id="import-title">导入书籍</h3>
             </div>
-            <button ref={closeRef} type="button" className="import-dialog-close" onClick={onClose} aria-label="关闭">
+            <button ref={closeRef} type="button" className="import-dialog-close" onClick={dismiss} aria-label="关闭">
               <X size={19} aria-hidden="true" />
             </button>
           </div>
@@ -130,7 +163,7 @@ export const ImportModal: React.FC<{ onAdd: (book: BookMeta) => void; onClose: (
           {error && <div className="import-dialog-error" role="alert">{error}</div>}
           <div className="import-dialog-footer">
             <span>支持 PDF、EPUB、FB2、TXT、CBZ</span>
-            <button type="button" onClick={onClose}>取消</button>
+            <button type="button" onClick={dismiss}>取消</button>
           </div>
         </div>
       </motion.div>

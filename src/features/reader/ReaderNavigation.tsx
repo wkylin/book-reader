@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, FileText, ListTree, Search, X } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { NumberStepper } from "@/components/NumberStepper";
 import {
   clampLocation,
   compareLocations,
@@ -14,7 +15,7 @@ import {
   type ReadingLocation,
   type TocEntry,
 } from "@/domain/book";
-import { readPdfOutline } from "@/parsers/pdf";
+import { readPdfOutline } from "@/parsers/pdfOutline";
 import { ReaderPagePreview } from "@/features/reader/ReaderPagePreview";
 import { usePdfDocument } from "@/features/reader/readerPdfResource";
 import "@/features/reader/readerNavigation.css";
@@ -271,6 +272,8 @@ export function ReaderNavigation({ book, location, onJump }: {
   const previewLocation = candidate === null ? target : { index: rangeIndex, offset: 0 };
   const previewChapter = entries[currentEntryIndex(book, entries, previewLocation)];
   const [pageInput, setPageInput] = useState("");
+  const pageNumber = Number(pageInput);
+  const canJump = Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= count;
   const [group, setGroup] = useState<{ active: number; index: number }>({ active: target.index, index: Math.floor(target.index / PAGE_GROUP_SIZE) });
   const groupIndex = group.active === target.index ? group.index : Math.floor(target.index / PAGE_GROUP_SIZE);
   const groupCount = Math.ceil(count / PAGE_GROUP_SIZE);
@@ -360,13 +363,13 @@ export function ReaderNavigation({ book, location, onJump }: {
         <>
           <form className="reader-page-jump" onSubmit={(event) => {
             event.preventDefault();
-            const number = Number(pageInput);
-            if (Number.isFinite(number) && pageInput !== "") go({ index: number - 1, offset: 0 });
+            if (canJump) go({ index: pageNumber - 1, offset: 0 });
           }}>
             <label htmlFor="reader-source-page">跳至{fixed ? "页" : "片段"}</label>
-            <input id="reader-source-page" type="number" min={1} max={count} step={1} placeholder={String(target.index + 1)} value={pageInput} onChange={(event) => setPageInput(event.target.value)} />
+            <NumberStepper id="reader-source-page" min={1} max={count} placeholder={target.index + 1}
+              value={pageInput} onChange={setPageInput} />
             <span>/ {count}</span>
-            <button type="submit" disabled={!pageInput}>跳转</button>
+            <button type="submit" disabled={!canJump}>跳转</button>
           </form>
           <div className="reader-thumbnail-pagination">
             <button type="button" aria-label="上一组" disabled={groupIndex <= 0} onClick={() => setGroup({ active: target.index, index: groupIndex - 1 })}><ChevronLeft size={20} /></button>

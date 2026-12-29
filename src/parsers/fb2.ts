@@ -67,9 +67,7 @@ export async function parseFb2(file: File): Promise<ParsedBook> {
     collectFb2Content(body, pages, toc, binaries);
   }
 
-  if (pages.length === 0) {
-    pages.push({ kind: "text", title, text: "" });
-  }
+  if (!pages.length) throw new Error("This FB2 does not contain any readable pages.");
 
   return { title, cover, pages, toc: toc.length ? toc : [{ label: title, pageIndex: 0 }], format: "fb2" };
 }

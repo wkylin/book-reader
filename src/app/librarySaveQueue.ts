@@ -1,10 +1,10 @@
-import type { BookMeta } from "../domain/book";
+import type { ShelfBook } from "../domain/book";
 
 /** Serialize writes and coalesce pending snapshots while a write is in flight. */
-export function createLibrarySaveQueue(save: (books: BookMeta[]) => Promise<void>) {
+export function createLibrarySaveQueue(save: (books: ShelfBook[]) => Promise<void>) {
   type Waiter = { resolve: () => void; reject: (error: unknown) => void };
   let active = false;
-  let pending: { books: BookMeta[]; waiters: Waiter[] } | undefined;
+  let pending: { books: ShelfBook[]; waiters: Waiter[] } | undefined;
 
   const flush = () => {
     if (active || !pending) return;
@@ -20,7 +20,7 @@ export function createLibrarySaveQueue(save: (books: BookMeta[]) => Promise<void
     });
   };
 
-  return (books: BookMeta[]): Promise<void> => {
+  return (books: ShelfBook[]): Promise<void> => {
     return new Promise<void>((resolve, reject) => {
       if (pending) {
         pending.books = books;

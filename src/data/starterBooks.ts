@@ -10,12 +10,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-01",
     "title": "百年孤独",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231c4a3f%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231c4a3f%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%231c4a3f%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23f4ead2%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2286%22%20fill%3D%22none%22%20stroke%3D%22%23d5b56f%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2258%22%20fill%3D%22none%22%20stroke%3D%22%23d5b56f%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2216%22%20fill%3D%22%23d5b56f%22%2F%3E%3Ccircle%20cx%3D%22334%22%20cy%3D%22280%22%20r%3D%2210%22%20fill%3D%22%23d5b56f%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%22310%22%20r%3D%227%22%20fill%3D%22%23d5b56f%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23f4ead2%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E7%99%BE%E5%B9%B4%E5%AD%A4%E7%8B%AC%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23f4ead2%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23d5b56f%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-01.svg",
     "pages": [
       {
         "kind": "text",
         "title": "百年孤独 · 栖页试读",
-        "text": "这是《百年孤独》的示例试读页。\n\n布恩迪亚家族七代人的传奇，在魔幻与真实之间，写尽时间、记忆与孤独。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《百年孤独》的示例试读页。\n\n布恩迪亚家族七代人的传奇，在魔幻与真实之间，写尽时间、记忆与孤独。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -61,12 +61,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-02",
     "title": "瓦尔登湖",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232f513c%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f513c%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%232f513c%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23eef1df%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M30%20480%20L130%20300%20L190%20380%20L260%20240%20L370%20480%20Z%22%20fill%3D%22%23b6c98f%22%20opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M110%20480%20L210%20330%20L300%20480%20Z%22%20fill%3D%22%232f513c%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22310%22%20cy%3D%22245%22%20r%3D%2224%22%20fill%3D%22%23eef1df%22%20opacity%3D%22.85%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23eef1df%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E7%93%A6%E5%B0%94%E7%99%BB%E6%B9%96%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23eef1df%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23b6c98f%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-02.svg",
     "pages": [
       {
         "kind": "text",
         "title": "瓦尔登湖 · 栖页试读",
-        "text": "这是《瓦尔登湖》的示例试读页。\n\n在湖边独居两年，重新丈量生活真正需要多少东西。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《瓦尔登湖》的示例试读页。\n\n在湖边独居两年，重新丈量生活真正需要多少东西。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -110,12 +110,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-03",
     "title": "局外人",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8e2d4%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e8e2d4%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%23e8e2d4%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23233349%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%233c6b8f%22%20stroke-width%3D%223%22%3E%3Cpath%20d%3D%22M40%20470%20Q%20120%20430%20200%20470%20T%20360%20470%22%2F%3E%3Cpath%20d%3D%22M40%20454%20Q%20120%20414%20200%20454%20T%20360%20454%22%2F%3E%3Cpath%20d%3D%22M40%20438%20Q%20120%20398%20200%20438%20T%20360%20438%22%2F%3E%3Cpath%20d%3D%22M40%20422%20Q%20120%20382%20200%20422%20T%20360%20422%22%2F%3E%3Cpath%20d%3D%22M40%20406%20Q%20120%20366%20200%20406%20T%20360%20406%22%2F%3E%3Cpath%20d%3D%22M40%20390%20Q%20120%20350%20200%20390%20T%20360%20390%22%2F%3E%3Cpath%20d%3D%22M40%20374%20Q%20120%20334%20200%20374%20T%20360%20374%22%2F%3E%3C%2Fg%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23233349%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E5%B1%80%E5%A4%96%E4%BA%BA%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23233349%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%233c6b8f%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-03.svg",
     "pages": [
       {
         "kind": "text",
         "title": "局外人 · 栖页试读",
-        "text": "这是《局外人》的示例试读页。\n\n一个对世界缺乏表演欲的人，如何面对日常的荒诞与审判。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《局外人》的示例试读页。\n\n一个对世界缺乏表演欲的人，如何面对日常的荒诞与审判。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -159,12 +159,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-04",
     "title": "献给阿尔吉侬的花束",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2349356d%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2349356d%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%2349356d%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23f3e9f7%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2286%22%20fill%3D%22none%22%20stroke%3D%22%23d3b5ec%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2258%22%20fill%3D%22none%22%20stroke%3D%22%23d3b5ec%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2216%22%20fill%3D%22%23d3b5ec%22%2F%3E%3Ccircle%20cx%3D%22334%22%20cy%3D%22280%22%20r%3D%2210%22%20fill%3D%22%23d3b5ec%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%22310%22%20r%3D%227%22%20fill%3D%22%23d3b5ec%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22106%22%20fill%3D%22%23f3e9f7%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2239%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E7%8C%AE%E7%BB%99%E9%98%BF%E5%B0%94%E5%90%89%3C%2Ftspan%3E%3Ctspan%20x%3D%2248%22%20dy%3D%2250%22%3E%E4%BE%AC%E7%9A%84%E8%8A%B1%E6%9D%9F%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23f3e9f7%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23d3b5ec%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-04.svg",
     "pages": [
       {
         "kind": "text",
         "title": "献给阿尔吉侬的花束 · 栖页试读",
-        "text": "这是《献给阿尔吉侬的花束》的示例试读页。\n\n一场让人变聪明的实验，也让人重新理解尊严与爱的重量。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《献给阿尔吉侬的花束》的示例试读页。\n\n一场让人变聪明的实验，也让人重新理解尊严与爱的重量。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -208,12 +208,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-05",
     "title": "看不见的城市",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23344b63%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23344b63%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%23344b63%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23f1eadc%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23d7b97d%22%20stroke-width%3D%222%22%20opacity%3D%22.85%22%3E%3Crect%20x%3D%2255%22%20y%3D%22225%22%20width%3D%22290%22%20height%3D%22250%22%2F%3E%3Crect%20x%3D%2269%22%20y%3D%22237%22%20width%3D%22262%22%20height%3D%22230%22%2F%3E%3Crect%20x%3D%2283%22%20y%3D%22249%22%20width%3D%22234%22%20height%3D%22210%22%2F%3E%3Crect%20x%3D%2297%22%20y%3D%22261%22%20width%3D%22206%22%20height%3D%22190%22%2F%3E%3Crect%20x%3D%22111%22%20y%3D%22273%22%20width%3D%22178%22%20height%3D%22170%22%2F%3E%3Crect%20x%3D%22125%22%20y%3D%22285%22%20width%3D%22150%22%20height%3D%22150%22%2F%3E%3C%2Fg%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23f1eadc%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E7%9C%8B%E4%B8%8D%E8%A7%81%E7%9A%84%E5%9F%8E%E5%B8%82%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23f1eadc%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23d7b97d%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-05.svg",
     "pages": [
       {
         "kind": "text",
         "title": "看不见的城市 · 栖页试读",
-        "text": "这是《看不见的城市》的示例试读页。\n\n马可·波罗向忽必烈讲述城市，每一座城都是欲望与记忆的倒影。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《看不见的城市》的示例试读页。\n\n马可·波罗向忽必烈讲述城市，每一座城都是欲望与记忆的倒影。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -259,12 +259,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-06",
     "title": "红楼梦",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237d2529%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237d2529%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%237d2529%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23f7e7d2%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M60%20470%20C%20130%20300%2C%20190%20380%2C%20230%20255%20S%20330%20250%2C%20350%20170%22%20fill%3D%22none%22%20stroke%3D%22%23dbb27b%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M96%20480%20C%20160%20344%2C%20240%20400%2C%20310%20300%22%20fill%3D%22none%22%20stroke%3D%22%23dbb27b%22%20stroke-width%3D%223%22%20opacity%3D%22.7%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23f7e7d2%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E7%BA%A2%E6%A5%BC%E6%A2%A6%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23f7e7d2%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23dbb27b%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-06.svg",
     "pages": [
       {
         "kind": "text",
         "title": "红楼梦 · 栖页试读",
-        "text": "这是《红楼梦》的示例试读页。\n\n大观园的繁华与散场，一群年轻人的命运与一个家族的黄昏。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《红楼梦》的示例试读页。\n\n大观园的繁华与散场，一群年轻人的命运与一个家族的黄昏。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -308,12 +308,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-07",
     "title": "三体",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2313171c%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2313171c%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%2313171c%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23e8eef1%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2286%22%20fill%3D%22none%22%20stroke%3D%22%23d24d3e%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2258%22%20fill%3D%22none%22%20stroke%3D%22%23d24d3e%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%22270%22%20cy%3D%22340%22%20r%3D%2216%22%20fill%3D%22%23d24d3e%22%2F%3E%3Ccircle%20cx%3D%22334%22%20cy%3D%22280%22%20r%3D%2210%22%20fill%3D%22%23d24d3e%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%22310%22%20r%3D%227%22%20fill%3D%22%23d24d3e%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23e8eef1%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E4%B8%89%E4%BD%93%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23e8eef1%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23d24d3e%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-07.svg",
     "pages": [
       {
         "kind": "text",
         "title": "三体 · 栖页试读",
-        "text": "这是《三体》的示例试读页。\n\n当人类第一次回应宇宙深处的信号，文明的尺度被彻底改写。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《三体》的示例试读页。\n\n当人类第一次回应宇宙深处的信号，文明的尺度被彻底改写。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -357,12 +357,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-08",
     "title": "平凡的世界",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23b58641%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b58641%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%23b58641%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%232c1d12%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M30%20480%20L130%20300%20L190%20380%20L260%20240%20L370%20480%20Z%22%20fill%3D%22%23f1d9ad%22%20opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M110%20480%20L210%20330%20L300%20480%20Z%22%20fill%3D%22%23b58641%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22310%22%20cy%3D%22245%22%20r%3D%2224%22%20fill%3D%22%232c1d12%22%20opacity%3D%22.85%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%232c1d12%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E5%B9%B3%E5%87%A1%E7%9A%84%E4%B8%96%E7%95%8C%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%232c1d12%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23f1d9ad%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-08.svg",
     "pages": [
       {
         "kind": "text",
         "title": "平凡的世界 · 栖页试读",
-        "text": "这是《平凡的世界》的示例试读页。\n\n在黄土地上，普通青年怎样用劳动与选择走向自己的世界。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《平凡的世界》的示例试读页。\n\n在黄土地上，普通青年怎样用劳动与选择走向自己的世界。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -406,12 +406,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-09",
     "title": "月亮与六便士",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231f3559%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231f3559%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%231f3559%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23f5eddc%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M90%20480%20V270%20A110%20110%200%200%201%20310%20270%20V480%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23d6b985%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M130%20480%20V280%20A70%2070%200%200%201%20270%20280%20V480%22%20fill%3D%22none%22%20stroke%3D%22%23d6b985%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22268%22%20r%3D%2232%22%20fill%3D%22%23d6b985%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23f5eddc%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E6%9C%88%E4%BA%AE%E4%B8%8E%E5%85%AD%E4%BE%BF%E5%A3%AB%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23f5eddc%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23d6b985%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-09.svg",
     "pages": [
       {
         "kind": "text",
         "title": "月亮与六便士 · 栖页试读",
-        "text": "这是《月亮与六便士》的示例试读页。\n\n一个人到中年忽然抛下安稳生活，去追逐画画这件事本身。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《月亮与六便士》的示例试读页。\n\n一个人到中年忽然抛下安稳生活，去追逐画画这件事本身。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -455,12 +455,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-10",
     "title": "小王子",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23efe2bd%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23efe2bd%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%23efe2bd%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%233e3223%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22200%22%20cy%3D%22330%22%20r%3D%22108%22%20fill%3D%22%23c27a3a%22%20opacity%3D%22.92%22%2F%3E%3Cg%20stroke%3D%22%23efe2bd%22%20stroke-width%3D%223%22%3E%3Cline%20x1%3D%2275%22%20y1%3D%22190%22%20x2%3D%2275%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22106%22%20y1%3D%22190%22%20x2%3D%22106%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22137%22%20y1%3D%22190%22%20x2%3D%22137%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22168%22%20y1%3D%22190%22%20x2%3D%22168%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22199%22%20y1%3D%22190%22%20x2%3D%22199%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22230%22%20y1%3D%22190%22%20x2%3D%22230%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22261%22%20y1%3D%22190%22%20x2%3D%22261%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22292%22%20y1%3D%22190%22%20x2%3D%22292%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22323%22%20y1%3D%22190%22%20x2%3D%22323%22%20y2%3D%22482%22%2F%3E%3C%2Fg%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%233e3223%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E5%B0%8F%E7%8E%8B%E5%AD%90%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%233e3223%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23c27a3a%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-10.svg",
     "pages": [
       {
         "kind": "text",
         "title": "小王子 · 栖页试读",
-        "text": "这是《小王子》的示例试读页。\n\n来自小行星的旅行者，用最天真的问题，照见成年人遗忘的东西。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《小王子》的示例试读页。\n\n来自小行星的旅行者，用最天真的问题，照见成年人遗忘的东西。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -504,12 +504,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-11",
     "title": "人类简史",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23b4532f%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b4532f%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%23b4532f%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23faecd8%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23f0cda3%22%20stroke-width%3D%223%22%3E%3Cpath%20d%3D%22M40%20470%20Q%20120%20430%20200%20470%20T%20360%20470%22%2F%3E%3Cpath%20d%3D%22M40%20454%20Q%20120%20414%20200%20454%20T%20360%20454%22%2F%3E%3Cpath%20d%3D%22M40%20438%20Q%20120%20398%20200%20438%20T%20360%20438%22%2F%3E%3Cpath%20d%3D%22M40%20422%20Q%20120%20382%20200%20422%20T%20360%20422%22%2F%3E%3Cpath%20d%3D%22M40%20406%20Q%20120%20366%20200%20406%20T%20360%20406%22%2F%3E%3Cpath%20d%3D%22M40%20390%20Q%20120%20350%20200%20390%20T%20360%20390%22%2F%3E%3Cpath%20d%3D%22M40%20374%20Q%20120%20334%20200%20374%20T%20360%20374%22%2F%3E%3C%2Fg%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23faecd8%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E4%BA%BA%E7%B1%BB%E7%AE%80%E5%8F%B2%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23faecd8%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23f0cda3%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-11.svg",
     "pages": [
       {
         "kind": "text",
         "title": "人类简史 · 栖页试读",
-        "text": "这是《人类简史》的示例试读页。\n\n从认知革命到现代世界，一次跨越数万年的大历史叙述。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《人类简史》的示例试读页。\n\n从认知革命到现代世界，一次跨越数万年的大历史叙述。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -553,12 +553,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-12",
     "title": "设计中的设计",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f1ece0%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f1ece0%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%23f1ece0%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23272522%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23c14636%22%20stroke-width%3D%222%22%20opacity%3D%22.85%22%3E%3Crect%20x%3D%2255%22%20y%3D%22225%22%20width%3D%22290%22%20height%3D%22250%22%2F%3E%3Crect%20x%3D%2269%22%20y%3D%22237%22%20width%3D%22262%22%20height%3D%22230%22%2F%3E%3Crect%20x%3D%2283%22%20y%3D%22249%22%20width%3D%22234%22%20height%3D%22210%22%2F%3E%3Crect%20x%3D%2297%22%20y%3D%22261%22%20width%3D%22206%22%20height%3D%22190%22%2F%3E%3Crect%20x%3D%22111%22%20y%3D%22273%22%20width%3D%22178%22%20height%3D%22170%22%2F%3E%3Crect%20x%3D%22125%22%20y%3D%22285%22%20width%3D%22150%22%20height%3D%22150%22%2F%3E%3C%2Fg%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23272522%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E8%AE%BE%E8%AE%A1%E4%B8%AD%E7%9A%84%E8%AE%BE%E8%AE%A1%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23272522%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23c14636%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-12.svg",
     "pages": [
       {
         "kind": "text",
         "title": "设计中的设计 · 栖页试读",
-        "text": "这是《设计中的设计》的示例试读页。\n\n设计不是把东西做得更花哨，而是重新发现日常里被忽略的问题。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《设计中的设计》的示例试读页。\n\n设计不是把东西做得更花哨，而是重新发现日常里被忽略的问题。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -604,12 +604,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-13",
     "title": "深度工作",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2317383b%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2317383b%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%2317383b%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23e9f2e8%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%238db5a8%22%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%22238%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22238%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22238%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22253%22%20cy%3D%22238%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22238%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%22271%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22271%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22271%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22253%22%20cy%3D%22271%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22271%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%22304%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22304%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22304%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22253%22%20cy%3D%22304%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22304%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%22337%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22337%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22337%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22253%22%20cy%3D%22337%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22337%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%22370%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22370%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22370%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22253%22%20cy%3D%22370%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22370%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%22403%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22403%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22403%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22253%22%20cy%3D%22403%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22403%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2294%22%20cy%3D%22436%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22436%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22436%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%22253%22%20cy%3D%22436%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22436%22%20r%3D%228%22%2F%3E%3C%2Fg%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23e9f2e8%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E6%B7%B1%E5%BA%A6%E5%B7%A5%E4%BD%9C%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23e9f2e8%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%238db5a8%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-13.svg",
     "pages": [
       {
         "kind": "text",
         "title": "深度工作 · 栖页试读",
-        "text": "这是《深度工作》的示例试读页。\n\n在分心的时代，重新训练专注，把时间交给真正重要的事。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《深度工作》的示例试读页。\n\n在分心的时代，重新训练专注，把时间交给真正重要的事。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -653,12 +653,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-14",
     "title": "思考，快与慢",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23d9a735%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d9a735%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%23d9a735%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%232c2114%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M60%20470%20C%20130%20300%2C%20190%20380%2C%20230%20255%20S%20330%20250%2C%20350%20170%22%20fill%3D%22none%22%20stroke%3D%22%23f7e7bf%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M96%20480%20C%20160%20344%2C%20240%20400%2C%20310%20300%22%20fill%3D%22none%22%20stroke%3D%22%23f7e7bf%22%20stroke-width%3D%223%22%20opacity%3D%22.7%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%232c2114%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E6%80%9D%E8%80%83%EF%BC%8C%E5%BF%AB%E4%B8%8E%E6%85%A2%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%232c2114%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23f7e7bf%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-14.svg",
     "pages": [
       {
         "kind": "text",
         "title": "思考，快与慢 · 栖页试读",
-        "text": "这是《思考，快与慢》的示例试读页。\n\n直觉与理性如何共同做决定，以及我们为何常常被自己的大脑误导。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《思考，快与慢》的示例试读页。\n\n直觉与理性如何共同做决定，以及我们为何常常被自己的大脑误导。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -702,12 +702,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-15",
     "title": "围城",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%236c2330%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236c2330%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%236c2330%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23f6e8d7%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M90%20480%20V270%20A110%20110%200%200%201%20310%20270%20V480%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23d6ac7b%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M130%20480%20V280%20A70%2070%200%200%201%20270%20280%20V480%22%20fill%3D%22none%22%20stroke%3D%22%23d6ac7b%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%22200%22%20cy%3D%22268%22%20r%3D%2232%22%20fill%3D%22%23d6ac7b%22%2F%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23f6e8d7%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E5%9B%B4%E5%9F%8E%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23f6e8d7%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23d6ac7b%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-15.svg",
     "pages": [
       {
         "kind": "text",
         "title": "围城 · 栖页试读",
-        "text": "这是《围城》的示例试读页。\n\n婚姻、职业与人情世故，像一座想进去又想出来的城。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《围城》的示例试读页。\n\n婚姻、职业与人情世故，像一座想进去又想出来的城。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -751,12 +751,12 @@ export const STARTER_BOOKS: BookMeta[] = [
   {
     "id": "starter-16",
     "title": "活着",
-    "cover": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22400%22%20height%3D%22560%22%20viewBox%3D%220%200%20400%20560%22%3E%0A%20%20%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23242221%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23242221%22%20stop-opacity%3D%22.82%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22400%22%20height%3D%22560%22%20fill%3D%22url(%23g)%22%2F%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2214%22%20height%3D%22560%22%20fill%3D%22%23242221%22%20style%3D%22filter%3Abrightness(.72)%22%2F%3E%0A%20%20%3Crect%20x%3D%2214%22%20y%3D%220%22%20width%3D%223%22%20height%3D%22560%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%22316%22%20height%3D%22476%22%20fill%3D%22none%22%20stroke%3D%22%23f2e6d2%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22200%22%20cy%3D%22330%22%20r%3D%22108%22%20fill%3D%22%23c94d36%22%20opacity%3D%22.92%22%2F%3E%3Cg%20stroke%3D%22%23242221%22%20stroke-width%3D%223%22%3E%3Cline%20x1%3D%2275%22%20y1%3D%22190%22%20x2%3D%2275%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22106%22%20y1%3D%22190%22%20x2%3D%22106%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22137%22%20y1%3D%22190%22%20x2%3D%22137%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22168%22%20y1%3D%22190%22%20x2%3D%22168%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22199%22%20y1%3D%22190%22%20x2%3D%22199%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22230%22%20y1%3D%22190%22%20x2%3D%22230%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22261%22%20y1%3D%22190%22%20x2%3D%22261%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22292%22%20y1%3D%22190%22%20x2%3D%22292%22%20y2%3D%22482%22%2F%3E%3Cline%20x1%3D%22323%22%20y1%3D%22190%22%20x2%3D%22323%22%20y2%3D%22482%22%2F%3E%3C%2Fg%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22120%22%20fill%3D%22%23f2e6d2%22%20font-family%3D%22'Songti%20SC'%2C'STSong'%2C'Noto%20Serif%20CJK%20SC'%2CGeorgia%2Cserif%22%20font-size%3D%2244%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%3E%3Ctspan%20x%3D%2248%22%20dy%3D%220%22%3E%E6%B4%BB%E7%9D%80%3C%2Ftspan%3E%3C%2Ftext%3E%0A%20%20%3Ctext%20x%3D%2248%22%20y%3D%22514%22%20fill%3D%22%23f2e6d2%22%20font-family%3D%22'Avenir%20Next'%2C'PingFang%20SC'%2Csans-serif%22%20font-size%3D%2212%22%20letter-spacing%3D%223%22%20opacity%3D%22.78%22%3E%E6%A0%96%E9%A1%B5%E8%97%8F%E4%B9%A6%20%C2%B7%20QIYUE%20EDITION%3C%2Ftext%3E%0A%20%20%3Crect%20x%3D%22336%22%20y%3D%22494%22%20width%3D%2218%22%20height%3D%2218%22%20fill%3D%22%23c94d36%22%2F%3E%0A%3C%2Fsvg%3E",
+    "cover": "./sample-books/cover-16.svg",
     "pages": [
       {
         "kind": "text",
         "title": "活着 · 栖页试读",
-        "text": "这是《活着》的示例试读页。\n\n在时代与命运的反复冲刷里，一个普通人如何守住活着本身。\n\n你可以在书架上点击「打开」预览内页，再点「阅读」开始翻阅。"
+        "text": "这是《活着》的示例试读页。\n\n在时代与命运的反复冲刷里，一个普通人如何守住活着本身。\n\n你可以在书架上点击「预览」查看内页，也可点「阅读示例」直接翻阅。"
       },
       {
         "kind": "text",
@@ -818,7 +818,7 @@ function copyStarterBook(book: BookMeta): BookMeta {
 
 /** Return independent copies so reader progress never mutates the starter data. */
 export function createStarterLibrary(): BookMeta[] {
-  return STARTER_BOOKS.map(copyStarterBook);
+  return STARTER_BOOKS.map((book) => ({ ...copyStarterBook(book), progress: 0, bookmarks: [] }));
 }
 
 /** Add only the newly introduced comic when migrating an existing sample shelf. */

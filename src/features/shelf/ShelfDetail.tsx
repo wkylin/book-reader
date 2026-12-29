@@ -1,10 +1,13 @@
 import React from "react";
 import { BookOpen, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
-import { getBookAnnotations, locationCount, type BookMeta } from "@/domain/book";
+import { getBookAnnotations, type ShelfBook } from "@/domain/book";
 import { formatLabel, readingPercent } from "@/features/shelf/shelfGeometry";
 
+import { bookExtent, shelfReadLabel } from "./bookPreview";
+
 interface ShelfDetailProps {
-  book: BookMeta;
+  book: ShelfBook;
+  sample: boolean;
   index: number;
   total: number;
   previewOpen: boolean;
@@ -16,6 +19,7 @@ interface ShelfDetailProps {
 
 export const ShelfDetail: React.FC<ShelfDetailProps> = ({
   book,
+  sample,
   index,
   total,
   previewOpen,
@@ -25,7 +29,8 @@ export const ShelfDetail: React.FC<ShelfDetailProps> = ({
   onRead,
 }) => {
   const percent = readingPercent(book.progress);
-  const facts = [`共 ${locationCount(book)} 页`];
+  const facts = [bookExtent(book)];
+  if (sample) facts.unshift(book.format === "cbz" ? "示例漫画" : "示例导读");
   const bookmarkCount = getBookAnnotations(book).filter((entry) => entry.kind === "bookmark").length;
   if (bookmarkCount > 0) facts.push(`${bookmarkCount} 枚书签`);
 
@@ -39,27 +44,29 @@ export const ShelfDetail: React.FC<ShelfDetailProps> = ({
         <h3 className="shelf-detail-title" title={book.title}>{book.title}</h3>
       </div>
       <div className="shelf-detail-controls">
-        <span className="shelf-detail-index" title={`第 ${index + 1} 本，共 ${total} 本`}>
-          {index + 1} / {total}
-        </span>
-        <button
-          type="button"
-          className="shelf-detail-arrow"
-          onClick={onPrev}
-          disabled={index <= 0}
-          aria-label="上一本书"
-        >
-          <ChevronLeft size={18} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="shelf-detail-arrow"
-          onClick={onNext}
-          disabled={index >= total - 1}
-          aria-label="下一本书"
-        >
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
+        <div className="shelf-detail-paging">
+          <span className="shelf-detail-index" title={`第 ${index + 1} 本，共 ${total} 本`}>
+            {index + 1} / {total}
+          </span>
+          <button
+            type="button"
+            className="shelf-detail-arrow"
+            onClick={onPrev}
+            disabled={index <= 0}
+            aria-label="上一本书"
+          >
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="shelf-detail-arrow"
+            onClick={onNext}
+            disabled={index >= total - 1}
+            aria-label="下一本书"
+          >
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        </div>
         <button
           type="button"
           className={`shelf-detail-toggle${previewOpen ? " is-open" : ""}`}
@@ -68,7 +75,7 @@ export const ShelfDetail: React.FC<ShelfDetailProps> = ({
           title={previewOpen ? `关上《${book.title}》的预览` : `打开《${book.title}》看看内页`}
         >
           {previewOpen ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
-          <span>{previewOpen ? "关闭" : "打开"}</span>
+          <span>{previewOpen ? "收起" : "预览"}</span>
         </button>
         <button
           type="button"
@@ -77,7 +84,7 @@ export const ShelfDetail: React.FC<ShelfDetailProps> = ({
           title={`阅读《${book.title}》`}
         >
           <BookOpen size={15} aria-hidden="true" />
-          <span>阅读</span>
+          <span>{shelfReadLabel(book, sample)}</span>
         </button>
       </div>
       <div className="shelf-detail-progress">

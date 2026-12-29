@@ -1,16 +1,20 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bookmark, BookOpen, LibraryBig, Plus, RefreshCw, RotateCcw, Search } from "lucide-react";
+import { ArrowRight, Bookmark, BookOpen, LibraryBig, Plus, RefreshCw, RotateCcw, Search, X } from "lucide-react";
 import readingNookIllustration from "@/assets/reading-nook.webp";
-import { getBookAnnotations, type BookMeta } from "@/domain/book";
+import { getBookAnnotations, type BookMeta, type ShelfBook } from "@/domain/book";
 import { useReaderStore, type ShelfSource } from "@/store/readerStore";
 import { FormatSelect } from "@/features/shelf/components/FormatSelect";
-import { ImportModal } from "@/features/shelf/components/ImportModal";
+import { LibraryBackupControls } from "./components/LibraryBackupControls";
+import { RemoveBookDialog } from "./components/RemoveBookDialog";
+import { recentPersonalBook, resumePosition } from "./bookPreview";
+import { flushSync } from "react-dom";
 import { ShelfBookCard } from "@/features/shelf/components/ShelfBookCard";
 import { ShelfDetail } from "@/features/shelf/ShelfDetail";
 import {
   clamp,
   computeShelfGeometry,
+  SHELF_MAX_SHOWCASE_HEIGHT,
   shelfBookShape,
   shelfDragIndex,
   shelfScrollTarget,
@@ -18,7 +22,16 @@ import {
 } from "@/features/shelf/shelfGeometry";
 import "@/features/shelf/shelf.css";
 
-const INITIAL_SHELF_GEOMETRY = computeShelfGeometry(1280, 380);
+const ImportModal = lazy(() => import("./components/ImportModal").then((module) => ({ default: module.ImportModal })));
+
+interface RemovedBook {
+  book: BookMeta;
+  source: ShelfSource;
+  index: number;
+}
+
+const INITIAL_SHELF_GEOMETRY = computeShelfGeometry(1280, SHELF_MAX_SHOWCASE_HEIGHT);
+const shelfStageStyle = { "--shelf-max-height": `${SHELF_MAX_SHOWCASE_HEIGHT}px` } as React.CSSProperties;
 const SHELF_DRAG_SLOP = 8;
 
 interface ShelfDrag {
@@ -46,6 +59,17 @@ export const ShelfView: React.FC = React.memo(() => {
   const removeBook = useReaderStore((state) => state.removeBook);
   const view = useReaderStore((state) => state.view);
   const [showImport, setShowImport] = useState(false);
+  const [pendingRemoval, setPendingRemoval] = useState<ShelfBook | null>(null);
+  const [removed, setRemoved] = useState<RemovedBook[]>([]);
+  const importTrigger = useRef<HTMLElement | null>(null);
+  const closeImport = useCallback(() => {
+    setShowImport(false);
+    requestAnimationFrame(() => importTrigger.current?.focus({ preventScroll: true }));
+  }, []);
+  const beginImport = (event: React.MouseEvent<HTMLButtonElement>) => {
+    importTrigger.current = event.currentTarget;
+    setShowImport(true);
+  };
   const [isEditing, setIsEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [format, setFormat] = useState("all");
@@ -56,12 +80,13 @@ export const ShelfView: React.FC = React.memo(() => {
   const [stageWidth, setStageWidth] = useState(0);
   const showcaseRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
   const centeredViewRef = useRef<string | null>(null);
   const pendingFocusRef = useRef(false);
   const shelfDragRef = useRef<ShelfDrag | null>(null);
   const suppressShelfClickRef = useRef(false);
 
-  const activeSource: ShelfSource = storedSource ?? "sample";
+  const activeSource: ShelfSource = storedSource ?? (ownLibrary.length ? "mine" : "sample");
   const sourceBooks = activeSource === "sample" ? sampleLibrary : ownLibrary;
   const formats = [
     ...new Set(
@@ -75,7 +100,9 @@ export const ShelfView: React.FC = React.memo(() => {
   );
   const shapes = useMemo(() => visibleBooks.map((book) => shelfBookShape(book)), [visibleBooks]);
   const hasVisibleBooks = visibleBooks.length > 0;
-  const activeBook = visibleBooks.find((book) => book.id === activeId) ?? visibleBooks[0] ?? null;
+  const recent = useMemo(() => recentPersonalBook(ownLibrary), [ownLibrary]);
+  const activeBook = visibleBooks.find((book) => book.id === activeId)
+    ?? (activeSource === "mine" && recent && visibleBooks.includes(recent) ? recent : visibleBooks[0]) ?? null;
   const activeBookId = activeBook?.id ?? null;
   const activeIndex = activeBook ? visibleBooks.findIndex((book) => book.id === activeBook.id) : -1;
   const activeViewKey = activeBookId ? `${activeBookId}:${previewOpen ? "preview" : "shelf"}` : null;
@@ -84,6 +111,10 @@ export const ShelfView: React.FC = React.memo(() => {
     count + getBookAnnotations(book).filter((entry) => entry.kind === "bookmark").length, 0);
   const isFilteredEmpty = sourceBooks.length > 0 && !activeBook;
   const isEmptySample = sourceBooks.length === 0 && activeSource === "sample";
+
+  useEffect(() => {
+    if (removed.length) undoButton.current?.focus({ preventScroll: true });
+  }, [removed.length]);
 
   useLayoutEffect(() => {
     const element = showcaseRef.current;
@@ -291,7 +322,7 @@ export const ShelfView: React.FC = React.memo(() => {
     if (!previewOpen) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    // "阅读全书" opens the full reader and keeps the preview underneath.
+    // Reading has its own handler; the click should not move focus back to the shelf.
     if (target.closest(".shelf-preview-read")) return;
     // The trash button deletes through its own handler.
     if (target.closest(".shelf-book-remove")) return;
@@ -354,11 +385,28 @@ export const ShelfView: React.FC = React.memo(() => {
     }
   };
 
-  const handleRemove = (id: string) => {
+  const handleRemove = (book: BookMeta) => {
+    const id = book.id;
+    const index = sourceBooks.findIndex((item) => item.id === id);
+    setPendingRemoval(null);
+    if (index < 0) return;
+    setRemoved((history) => [...history, { book, source: activeSource, index }]);
     if (sourceBooks.length <= 1 && activeBookId === id) setIsEditing(false);
     removeBook(id);
     if (activeBookId === id) setPreviewOpen(false);
     setActiveId((current) => (current === id ? null : current));
+  };
+
+  const undoRemove = () => {
+    const entry = removed.at(-1);
+    if (!entry) return;
+    useReaderStore.getState().restoreBook(entry.book, entry.source, entry.index);
+    setRemoved((history) => history.slice(0, -1));
+    setShelfSource(entry.source);
+    setQuery("");
+    setFormat("all");
+    setActiveId(entry.book.id);
+    setPreviewOpen(false);
   };
 
   const handleAddBook = (book: BookMeta) => {
@@ -392,10 +440,33 @@ export const ShelfView: React.FC = React.memo(() => {
   const openActiveBook = () => {
     if (!activeBook) return;
     const selector = previewOpen
-      ? ".shelf-book.is-active .shelf-book-spread"
+      ? ".shelf-book.is-active .shelf-preview-cover"
       : ".shelf-book.is-active .shelf-book-cover";
     const rect = scrollerRef.current?.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
     openBook(activeBook.id, rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null);
+    setPreviewOpen(false);
+  };
+
+  const resumeBook = () => {
+    if (!recent) return;
+    centeredViewRef.current = null;
+    flushSync(() => {
+      setShelfSource("mine");
+      setActiveId(recent.id);
+      setQuery("");
+      setFormat("all");
+      setPreviewOpen(false);
+      setIsEditing(false);
+    });
+    const scroller = scrollerRef.current;
+    if (scroller) {
+      const shape = ownLibrary.map((book) => shelfBookShape(book));
+      const index = ownLibrary.findIndex((book) => book.id === recent.id);
+      scroller.scrollLeft = shelfScrollTarget(shape, index, geometry, scroller.clientWidth, false);
+    }
+    const cover = scroller?.querySelector<HTMLElement>(".shelf-book.is-active .shelf-book-cover");
+    const rect = cover?.getBoundingClientRect();
+    openBook(recent.id, rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null);
   };
 
   const shelfStyle = {
@@ -419,18 +490,41 @@ export const ShelfView: React.FC = React.memo(() => {
           </div>
         </div>
       </header>
-      <main className="library-main">
-        <section className="library-intro">
+      <main className="library-main" inert={showImport}>
+        <section className={`library-intro${recent ? " has-recent" : ""}`}>
           <div className="library-intro-content">
             <h1 className="library-intro-title">在书页间，安放时光。</h1>
-            <p className="library-intro-copy">为喜欢的书，留一处安静的角落。</p>
+            <p className="library-intro-copy">{activeSource === "sample" ? "翻开一篇示例导读，或导入自己的第一本书。" : "为喜欢的书，留一处安静的角落。"}</p>
           </div>
           <img className="library-intro-illustration" src={readingNookIllustration} width={1536} height={1024} alt="" aria-hidden="true" />
-          <div className="library-stats" role="group" aria-label="书架概况">
-            <div className="library-stat"><span className="library-stat-value">{sourceBooks.length}</span><span className="library-stat-label">本藏书</span></div>
-            <div className="library-stat"><span className="library-stat-value">{readingCount}</span><span className="library-stat-label">本有进度</span></div>
-            <div className="library-stat"><span className="library-stat-value">{bookmarkCount}</span><span className="library-stat-label">枚书签</span></div>
+          <div className="library-stats" role="group" aria-label={activeSource === "sample" ? "示例书架概况" : "我的书架概况"}>
+            <div className="library-stat"><span className="library-stat-value">{sourceBooks.length}</span><span className="library-stat-label">{activeSource === "sample" ? "本示例" : "本藏书"}</span></div>
+            {activeSource === "sample" ? <>
+              <div className="library-stat"><span className="library-stat-value">{sampleLibrary.filter((book) => book.format !== "cbz").length}</span><span className="library-stat-label">篇导读</span></div>
+              <div className="library-stat"><span className="library-stat-value">{sampleLibrary.filter((book) => book.format === "cbz").length}</span><span className="library-stat-label">部漫画</span></div>
+            </> : <>
+              <div className="library-stat"><span className="library-stat-value">{readingCount}</span><span className="library-stat-label">本有进度</span></div>
+              <div className="library-stat"><span className="library-stat-value">{bookmarkCount}</span><span className="library-stat-label">枚书签</span></div>
+            </>}
           </div>
+          {recent && (
+            <button
+              type="button"
+              className="library-resume"
+              onClick={resumeBook}
+              aria-label={`继续阅读《${recent.title}》，${resumePosition(recent)}`}
+            >
+              <span className="library-resume-copy">
+                <span className="library-resume-meta">
+                  <span className="library-resume-label">继续阅读</span>
+                  <span className="library-resume-sep" aria-hidden="true">·</span>
+                  <span className="library-resume-location">{resumePosition(recent)}</span>
+                </span>
+                <span className="library-resume-title">{recent.title}</span>
+              </span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
         </section>
         <section className="library-section" aria-labelledby="library-title">
           <h2 id="library-title" className="sr-only">{activeSource === "sample" ? "示例书架" : "我的书架"}</h2>
@@ -455,13 +549,13 @@ export const ShelfView: React.FC = React.memo(() => {
                     示例书架 <span className="library-source-count">{sampleLibrary.length}</span>
                   </button>
                 </div>
-                {sourceBooks.length > 0 && (
+                {(sourceBooks.length > 0 || activeSource === "mine") && (
                   <button type="button" className="library-manage" aria-pressed={isEditing} onClick={() => setIsEditing((editing) => !editing)}>
                     {isEditing ? "完成" : "管理"}
                   </button>
                 )}
               </div>
-              <p className="library-section-hint">点书脊抽出，点「打开」预览，点「阅读」开始；左右拖动或 ← → 切换。</p>
+              {isEditing && activeSource === "mine" && <LibraryBackupControls />}
             </div>
             <div className="library-tools">
               <label className="library-search">
@@ -470,13 +564,13 @@ export const ShelfView: React.FC = React.memo(() => {
                 <input value={query} onChange={(event) => handleQueryChange(event.target.value)} placeholder="搜索书名" />
               </label>
               <FormatSelect value={format} formats={formats} onChange={handleFormatChange} />
-              <button type="button" onClick={() => setShowImport(true)} className="library-import" aria-label="导入书籍">
+              <button type="button" onClick={beginImport} className="library-import" aria-label="导入书籍">
                 <Plus size={17} aria-hidden="true" />
                 <span className="library-import-label">导入<span className="library-import-label-suffix">书籍</span></span>
               </button>
             </div>
           </div>
-          <div className="library-shelf-stage">
+          <div className="library-shelf-stage" style={shelfStageStyle}>
             {activeBook ? (
               <>
                 <div
@@ -505,12 +599,14 @@ export const ShelfView: React.FC = React.memo(() => {
                         <ShelfBookCard
                           key={book.id}
                           book={book}
+                          geometry={geometry}
+                          sample={activeSource === "sample"}
                           active={book.id === activeBook.id}
                           previewOpen={previewOpen}
                           onSelect={() => handleSelect(book.id)}
                           onPreview={openPreviewFromCard}
-                          onRead={(origin) => openBook(book.id, origin)}
-                          onRemove={() => handleRemove(book.id)}
+                          onRead={(origin) => { openBook(book.id, origin); setPreviewOpen(false); }}
+                          onRemove={isEditing ? () => setPendingRemoval(book) : undefined}
                         />
                       ))}
                     </div>
@@ -519,6 +615,7 @@ export const ShelfView: React.FC = React.memo(() => {
                 </div>
                 <ShelfDetail
                   book={activeBook}
+                  sample={activeSource === "sample"}
                   index={activeIndex}
                   total={visibleBooks.length}
                   previewOpen={previewOpen}
@@ -579,7 +676,7 @@ export const ShelfView: React.FC = React.memo(() => {
                       </>
                     ) : (
                       <>
-                        <button type="button" className="library-clear" onClick={() => setShowImport(true)}>
+                        <button type="button" className="library-clear" onClick={beginImport}>
                           <Plus size={13} aria-hidden="true" /> 导入第一本书
                         </button>
                         {sampleLibrary.length > 0 ? (
@@ -609,9 +706,11 @@ export const ShelfView: React.FC = React.memo(() => {
                     <div className="shelf-detail-title">书架还空着</div>
                   </div>
                   <div className="shelf-detail-controls">
-                    <span className="shelf-detail-index">1 / 16</span>
-                    <span className="shelf-detail-arrow" />
-                    <span className="shelf-detail-arrow" />
+                    <span className="shelf-detail-paging">
+                      <span className="shelf-detail-index">1 / 16</span>
+                      <span className="shelf-detail-arrow" />
+                      <span className="shelf-detail-arrow" />
+                    </span>
                     <span className="shelf-detail-toggle">关闭</span>
                     <span className="shelf-detail-open">阅读</span>
                   </div>
@@ -626,9 +725,15 @@ export const ShelfView: React.FC = React.memo(() => {
         </section>
         <div className="library-footer"><Bookmark size={14} /> <span>留一页，给自己。</span></div>
       </main>
-      <AnimatePresence>
-        {showImport && <ImportModal onAdd={handleAddBook} onClose={() => setShowImport(false)} />}
-      </AnimatePresence>
+      {pendingRemoval && <RemoveBookDialog book={pendingRemoval} onCancel={() => setPendingRemoval(null)} onRemove={handleRemove} />}
+      {removed.length > 0 && <div className="library-undo" role="status">
+        <span>已移除《{removed.at(-1)?.book.title}》</span>
+        <button ref={undoButton} type="button" onClick={undoRemove}>撤销</button>
+        <button type="button" aria-label="关闭移除提示" onClick={() => setRemoved([])}><X size={16} /></button>
+      </div>}
+      <Suspense fallback={<span className="sr-only" role="status">正在打开导入窗口…</span>}>
+        <AnimatePresence>{showImport && <ImportModal onAdd={handleAddBook} onClose={closeImport} />}</AnimatePresence>
+      </Suspense>
     </motion.div>
   );
 });

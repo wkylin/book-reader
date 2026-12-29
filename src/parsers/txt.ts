@@ -33,8 +33,23 @@ export function parseTxtChapters(text: string, title: string): { pages: ReaderPa
   return { pages, toc };
 }
 
+function decodeTxt(bytes: Uint8Array): string {
+  const encodings = bytes[0] === 0xff && bytes[1] === 0xfe ? ["utf-16le"] :
+    bytes[0] === 0xfe && bytes[1] === 0xff ? ["utf-16be"] : ["utf-8", "gb18030"];
+  for (const encoding of encodings) {
+    try {
+      const text = new TextDecoder(encoding, { fatal: true }).decode(bytes);
+      if (!text.includes("\u0000")) return text;
+    } catch {
+      // Try the next supported encoding before reporting an unreadable file.
+    }
+  }
+  throw new Error("Unsupported TXT encoding.");
+}
+
 export async function parseTxt(file: File): Promise<ParsedBook> {
-  const text = await file.text();
+  const text = decodeTxt(new Uint8Array(await file.arrayBuffer()));
+  if (!text.trim()) throw new Error("This TXT does not contain any readable pages.");
   const title = titleFromFilename(file.name);
   const { pages, toc } = parseTxtChapters(text, title);
   return {

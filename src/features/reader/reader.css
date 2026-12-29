@@ -1,28 +1,6 @@
 /* The component's narrow-screen page styles otherwise restore its default padding. */
 .reading-book [data-interactive-book-viewport] [class*="sheet--"] [data-book-media-layout="full"] { padding: 0; }
 
-.reader-transition-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  perspective: 1200px;
-  pointer-events: none;
-}
-.reader-transition-book {
-  position: relative;
-  perspective: 1000px;
-  height: min(56vh, 400px, 100vw);
-  max-width: 70vw;
-  aspect-ratio: 7 / 10;
-  overflow: hidden;
-  border-radius: 2px 5px 5px 2px;
-  background: #eae4d7;
-  box-shadow: -5px 10px 30px rgba(0, 0, 0, .3);
-}
-.reader-transition-book img { width: 100%; height: 100%; object-fit: cover; }
-
 .reader-book-viewport {
   position: relative;
   width: 100%;
@@ -37,7 +15,10 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-block: 16px 8px;
+  min-height: 100%;
+  /* The book includes space for its controls. Its off-screen cover textures
+     and canvas must not enlarge the scroll range beyond that layout. */
+  overflow: clip;
 }
 
 .reader-book-scroll-content > .reading-book {
@@ -127,7 +108,14 @@
 .book-text-body mark[data-reader-note="rose"] { text-decoration-color: #cb8a91; }
 
 .reading-book [class*="navigation--"] {
+  --book-chrome-bg: var(--reader-panel, #f2f0e8);
+  --book-chrome-border: var(--reader-border, #b8c1b5);
   --book-chrome-ink: var(--reader-text, #334c3b);
+  --book-chrome-ink-strong: var(--reader-accent, #37664e);
+  --book-chrome-hover: color-mix(in srgb, var(--reader-panel, #f2f0e8) 86%, var(--reader-text, #334c3b));
+  --book-chrome-track: var(--reader-border, #b8c1b5);
+  --book-chrome-progress: var(--reader-accent, #37664e);
+  --book-chrome-divider: var(--reader-border, #b8c1b5);
   color: var(--reader-text, #334c3b);
   background: var(--reader-panel, #f2f0e8);
   border-color: var(--reader-border, #b8c1b5);
@@ -138,10 +126,38 @@
   color: var(--reader-text, #334c3b);
 }
 
-/* These preferences live in the saved reading settings. Keep the book
-   component's page counter, previous/next and close control. */
-.reading-book [class*="navigation--"] button[title^="切换为"],
-.reading-book [class*="navigation--"] button[title="开启音效"],
-.reading-book [class*="navigation--"] button[title="关闭音效"] {
-  display: none;
+.reading-book [data-book-reading-settings] {
+  --book-chrome-bg: var(--reader-panel, #f2f0e8);
+  --book-chrome-border: var(--reader-border, #b8c1b5);
+  --book-chrome-ink: var(--reader-muted, #52645b);
+  --book-chrome-ink-strong: var(--reader-text, #334c3b);
+  --book-chrome-hover: color-mix(in srgb, var(--reader-panel, #f2f0e8) 88%, var(--reader-text, #334c3b));
+  --book-chrome-track: var(--reader-border, #b8c1b5);
+  --book-chrome-progress: var(--reader-accent, #37664e);
+  --book-chrome-divider: var(--reader-border, #b8c1b5);
+  color: var(--reader-text);
+  max-height: min(calc(100dvh - 300px), 640px);
+}
+
+/* On phones the panel is anchored above the bottom toolbar, which pushes it to
+   the top edge of the stage. Center it in the viewport instead. The toolbar is
+   a motion.div whose transform would otherwise become the containing block for
+   this fixed panel, so center the toolbar with margins and drop its transform. */
+@media (max-width: 700px) {
+  .reading-book [class*="navigation--"] {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    transform: none !important;
+  }
+
+  .reading-book [data-book-reading-settings] {
+    position: fixed;
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    z-index: 30;
+    transform: translate(-50%, -50%);
+    max-height: min(calc(100dvh - 180px), 640px);
+  }
 }

@@ -34,6 +34,8 @@ export function ReaderPanel({
     closeRef.current?.focus({ preventScroll: true });
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // An expanded combobox handles the first Escape inside the panel.
+        if (event.target instanceof Element && event.target.closest('[role="combobox"][aria-expanded="true"]')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         onClose();
@@ -109,7 +111,7 @@ export function ReaderPanel({
             {kind === "toc" && wide && (
               <button type="button" className="reader-icon-button" aria-label={pinned ? "取消固定目录" : "固定目录"}
                 aria-pressed={pinned} title={pinned ? "取消固定目录" : "固定目录"} onClick={onTogglePin}>
-                {pinned ? <PinOff size={18} /> : <Pin size={18} />}
+                {pinned ? <Pin size={18} /> : <PinOff size={18} />}
               </button>
             )}
             <button ref={closeRef} type="button" className="reader-icon-button" aria-label="关闭面板" title="关闭面板" onClick={onClose}>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Bookmark, Check, Highlighter, ListTree, Minimize2, NotebookPen, Quote, SlidersHorizontal, Undo2, X } from "lucide-react";
+import type { InteractiveBookHandle } from "@w.ui/wui-react/media";
 import {
   chapterForLocation, clampLocation, compareLocations, getBookAnnotations,
   initialReadingLocation, locationLabel, locationProgress,
@@ -11,14 +12,13 @@ import { useReaderStore } from "@/store/readerStore";
 import { BookRenderer } from "@/features/reader/BookRenderer";
 import { ReaderNavigation } from "@/features/reader/ReaderNavigation";
 import { ReaderSettingsPanel } from "@/features/reader/ReaderSettingsPanel";
+import { ReaderSettingsExtra, type SettingsScope } from "@/features/reader/ReaderSettingsExtra";
 import { ReaderBookmarks, type ReaderTextSelection } from "@/features/reader/ReaderBookmarks";
 import { createAnnotation } from "@/features/reader/readerAnnotations";
 import { ReaderPanel, type ReaderPanelKind } from "@/features/reader/ReaderPanel";
 import { ReaderRibbon } from "@/features/reader/ReaderRibbon";
-import { openingBookTransform, type BookTransitionOrigin } from "@/app/bookTransition";
+import { containsLocation, useBookmarkPages, type BookmarkPage } from "./useBookmarkPages";
 import "./ReadingView.css";
-
-const BOOK_TRANSITION_MS = 550;
 
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
@@ -42,13 +42,15 @@ interface VisibleSelection extends ReaderTextSelection {
   y: number;
 }
 
-function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitionOrigin | null }) {
-  const closeBook = useReaderStore((state) => state.closeBook);
+export function ReadingView({ book, onReady, onClose, active }: {
+  book: BookMeta; onReady: () => void; onClose: () => void; active: boolean;
+}) {
   const globalSettings = useReaderStore((state) => state.settings);
   const setSettings = useReaderStore((state) => state.setSettings);
   const setBookSettings = useReaderStore((state) => state.setBookSettings);
   const resetSettings = useReaderStore((state) => state.resetSettings);
   const resetBookSettings = useReaderStore((state) => state.resetBookSettings);
+  const clearBookSettings = useReaderStore((state) => state.clearBookSettings);
   const setReadingLocation = useReaderStore((state) => state.setReadingLocation);
   const toggleBookmarkAtLocation = useReaderStore((state) => state.toggleBookmarkAtLocation);
   const addAnnotation = useReaderStore((state) => state.addAnnotation);
@@ -62,46 +64,43 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
   const [jumpRequest, setJumpRequest] = useState<{ location: ReadingLocation; nonce: number } | null>(null);
   const [panel, setPanel] = useState<ReaderPanelKind | null>(null);
   const [pinDirectory, setPinDirectory] = useState(false);
-  const [scope, setScope] = useState<"global" | "book">(() =>
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [scope, setScope] = useState<SettingsScope>(() =>
     Object.keys(book.readingSettings ?? {}).length ? "book" : "global"
   );
   const [bookmarkTab, setBookmarkTab] = useState<ReaderAnnotation["kind"]>("bookmark");
   const [noteSelection, setNoteSelection] = useState<ReaderTextSelection | null>(null);
   const [selection, setSelection] = useState<VisibleSelection | null>(null);
   const [notice, setNotice] = useState<ReaderNotice | null>(null);
-  const [readerReady, setReaderReady] = useState(false);
-  const [flightComplete, setFlightComplete] = useState(false);
   const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement));
   const prefersReducedMotion = useReducedMotion();
   const mobile = useMediaQuery("(max-width: 700px)");
   const wide = useMediaQuery("(min-width: 1180px)");
   const reducedMotion = Boolean(prefersReducedMotion) || settings.reducedMotion;
   const pinned = panel === "toc" && pinDirectory && wide;
-  const showPages = readerReady && (reducedMotion || flightComplete);
-  const focusMode = settings.focusMode && !panel;
+  const focusMode = settings.focusMode && !panel && !settingsOpen;
   const stageRef = useRef<HTMLDivElement>(null);
+  const bookRef = useRef<InteractiveBookHandle>(null);
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
   const jumpSeq = useRef(0);
   const saved = getBookAnnotations(book);
-  const currentBookmark = saved.find((annotation) =>
-    annotation.kind === "bookmark" && compareLocations(annotation.location, location) === 0
-  );
+  const paperPages = useBookmarkPages(stageRef, book.pages);
+  const currentPage = paperPages.find(page => containsLocation(page, location)) ?? paperPages[0];
+  const bookmarks = saved.filter(item => item.kind === "bookmark");
+  const bookmarkOn = (page: BookmarkPage) => bookmarks.find(item =>
+    containsLocation(page, item.location) && compareLocations(item.location, location) === 0
+  ) ?? bookmarks.find(item => containsLocation(page, item.location));
+  const currentBookmark = currentPage && bookmarkOn(currentPage);
   const chapter = chapterForLocation(book, location)?.label;
   const chapterLabel = chapter && chapter !== book.title && !/^Page\s+\d+$/i.test(chapter) ? chapter : "";
   const locationText = locationLabel(book, location);
   const progress = Math.round((book.lastLocation && compareLocations(book.lastLocation, location) === 0
     ? book.progress : locationProgress(book, location)) * 100);
 
-  const onReady = useCallback(() => setReaderReady(true), []);
   const onLocationChange = useCallback((next: ReadingLocation, completed?: boolean) => {
     setLocation((current) => compareLocations(current, next) === 0 ? current : next);
     setReadingLocation(book.id, next, completed);
   }, [book.id, setReadingLocation]);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setFlightComplete(true), BOOK_TRANSITION_MS + 250);
-    return () => window.clearTimeout(timeout);
-  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -146,10 +145,30 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
     };
   }, [selection, clearSelection]);
 
+  useEffect(() => {
+    if (!active || panel || settingsOpen || selection) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || document.fullscreenElement) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", close, true);
+    return () => window.removeEventListener("keydown", close, true);
+  }, [active, panel, settingsOpen, selection, onClose]);
+
   const closePanel = useCallback(() => {
     setPanel(null);
     setNoteSelection(null);
   }, []);
+
+  const openEndpaperNotes = useCallback((trigger: HTMLButtonElement) => {
+    clearSelection();
+    lastTriggerRef.current = trigger;
+    setNoteSelection(null);
+    setBookmarkTab("note");
+    setPanel("bookmarks");
+  }, [clearSelection]);
 
   const openPanel = (next: ReaderPanelKind, trigger: HTMLButtonElement) => {
     clearSelection();
@@ -161,8 +180,17 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
     setNoteSelection(null);
     if (next === "bookmarks") setBookmarkTab("bookmark");
     if (next === "settings") setScope(Object.keys(book.readingSettings ?? {}).length ? "book" : "global");
+    bookRef.current?.closeReadingSettings();
     setPanel(next);
   };
+
+  const handleSettingsOpenChange = useCallback((open: boolean) => {
+    setSettingsOpen(open);
+    if (open) {
+      setPanel(null);
+      setNoteSelection(null);
+    }
+  }, []);
 
   const jumpTo = (requested: ReadingLocation, remember = true) => {
     const next = clampLocation(book, requested);
@@ -184,13 +212,16 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
     });
   };
 
-  const toggleCurrentBookmark = () => {
-    if (currentBookmark) {
-      removeRecord(currentBookmark.id);
+  const togglePageBookmark = (page: BookmarkPage) => {
+    const target = containsLocation(page, location) ? location : page.start;
+    if (compareLocations(target, location) !== 0) onLocationChange(target);
+    const existing = bookmarkOn(page);
+    if (existing) {
+      removeRecord(existing.id);
       return;
     }
-    toggleBookmarkAtLocation(book.id, location);
-    setNotice({ message: "已夹上书签" });
+    toggleBookmarkAtLocation(book.id, target);
+    setNotice({ message: `已夹上书签 · ${locationLabel(book, target)}` });
   };
 
   const saveRecord = (annotation: ReaderAnnotation) => {
@@ -231,13 +262,21 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
   };
 
   const changeSettings = (changes: Partial<ReaderSettings>) => {
-    if (scope === "book") setBookSettings(book.id, changes);
-    else setSettings(changes);
+    if (scope === "book") {
+      setBookSettings(book.id, changes);
+      return;
+    }
+    setSettings(changes);
+    clearBookSettings(book.id, Object.keys(changes) as Array<keyof ReaderSettings>);
   };
 
   const resetPreference = () => {
-    if (scope === "book") resetBookSettings(book.id);
-    else resetSettings();
+    if (scope === "book") {
+      resetBookSettings(book.id);
+    } else {
+      resetSettings();
+      resetBookSettings(book.id);
+    }
     setNotice({ message: scope === "book" ? "已恢复全局阅读偏好" : "已恢复默认阅读设置" });
   };
 
@@ -273,7 +312,6 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
     "--reader-paper-text": theme.paperText,
     colorScheme: settings.theme === "day" || settings.theme === "sepia" ? "light" : "dark",
   } as React.CSSProperties;
-  const initialBookTransform = openingBookTransform(origin, window.innerWidth, window.innerHeight);
 
   const toolbarItems = [
     { kind: "toc", label: "目录", icon: ListTree },
@@ -282,14 +320,11 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
   ] as const;
 
   return (
-    <>
-      <motion.div className={`reader-shell${focusMode ? " is-focus-mode" : ""}${reducedMotion ? " is-reduced-motion" : ""}`}
-        style={themeStyle} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }}
-        transition={{ duration: reducedMotion ? 0 : .3, delay: reducedMotion ? 0 : .16 }}>
-        {!showPages && <span className="sr-only" role="status">正在载入书籍</span>}
+      <div className={`reader-shell${focusMode ? " is-focus-mode" : ""}${reducedMotion ? " is-reduced-motion" : ""}`}
+        style={themeStyle}>
         {!focusMode && (
           <header className="reader-toolbar">
-            <button type="button" className="reader-shelf-back" onClick={closeBook} title="返回书架">
+            <button type="button" className="reader-shelf-back" onClick={onClose} title="返回书架">
               <ArrowLeft size={19} aria-hidden="true" /><span>书架</span>
             </button>
             <div className="reader-toolbar-book">
@@ -318,16 +353,26 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
         <div className={`reader-body${pinned ? " is-directory-pinned" : ""}`}>
           <div className="reader-stage">
             <div ref={stageRef} className="reader-stage-inner"
-              style={{ opacity: showPages ? 1 : 0 }} inert={!showPages || (!!panel && !pinned)}>
-              <BookRenderer book={book} location={location} settings={reducedMotion === settings.reducedMotion ? settings : { ...settings, reducedMotion }} onLocationChange={onLocationChange}
-                onReady={onReady} jumpRequest={jumpRequest} keyboardEnabled={(!panel || pinned) && !selection}
-                onTextSelection={onTextSelection} onTiltChange={(tilt) => changeSettings({ tilt })} onClose={closeBook} />
-              {showPages && !focusMode && (!panel || pinned) && (
-                <ReaderRibbon stageRef={stageRef} active={Boolean(currentBookmark)} onToggle={toggleCurrentBookmark} />
-              )}
+              inert={!!panel && !pinned}>
+              <BookRenderer book={book} location={location} settings={settings} onLocationChange={onLocationChange}
+                onSettingsChange={changeSettings} onSettingsOpenChange={handleSettingsOpenChange}
+                onReady={onReady} jumpRequest={jumpRequest}
+                keyboardEnabled={active && !settingsOpen && (!panel || pinned) && !selection}
+                onTextSelection={onTextSelection} onOpenNotes={openEndpaperNotes}
+                bookRef={bookRef}
+                settingsExtra={
+                  <ReaderSettingsExtra book={book} settings={settings} scope={scope} fullscreen={fullscreen}
+                    onScopeChange={setScope} onChange={changeSettings} onReset={resetPreference}
+                    onFullscreen={() => void toggleFullscreen()} />
+                } />
+              {active && !focusMode && !settingsOpen && (!panel || pinned) && paperPages.map(page => (
+                <ReaderRibbon key={`${page.side}-${page.start.index}-${page.start.offset}-${page.endOffset}`} page={page}
+                  paired={paperPages.length > 1}
+                  active={Boolean(bookmarkOn(page))} onToggle={() => togglePageBookmark(page)} />
+              ))}
             </div>
           </div>
-          {returnLocation && !panel && !focusMode && (
+          {returnLocation && !panel && !focusMode && !settingsOpen && (
             <button type="button" className="reader-return-location" onClick={() => {
               const previous = returnLocation;
               setReturnLocation(null);
@@ -342,8 +387,9 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
               <ReaderPanel kind={panel} bookTitle={book.title} mobile={mobile} wide={wide} pinned={pinned}
                 reducedMotion={reducedMotion} onClose={closePanel} onTogglePin={() => setPinDirectory((current) => !current)}>
                 {panel === "toc" && <ReaderNavigation book={book} location={location} onJump={jumpTo} />}
-                {panel === "bookmarks" && <ReaderBookmarks book={book} location={location} initialTab={bookmarkTab}
-                  initialSelection={noteSelection} onJump={jumpTo} onToggleBookmark={toggleCurrentBookmark}
+                {panel === "bookmarks" && <ReaderBookmarks book={book} location={currentPage && !containsLocation(currentPage, location) ? currentPage.start : location} initialTab={bookmarkTab}
+                  initialSelection={noteSelection} onJump={jumpTo} bookmarked={Boolean(currentBookmark)}
+                  onToggleBookmark={currentPage ? () => togglePageBookmark(currentPage) : undefined}
                   onAdd={saveRecord} onUpdate={(id, changes) => { updateAnnotation(book.id, id, changes); setNotice({ message: "已保存修改" }); }}
                   onRemove={removeRecord} />}
                 {panel === "settings" && <>
@@ -359,7 +405,7 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
           </AnimatePresence>
         </div>
 
-        {selection && (!panel || pinned) && (
+        {selection && !settingsOpen && (!panel || pinned) && (
           <div className="reader-selection-tools" role="group" aria-label="标记选中文字" style={{ left: selection.x, top: selection.y }}>
             <button type="button" onClick={() => saveSelection("highlight")}><Highlighter size={17} aria-hidden="true" />高亮</button>
             <button type="button" onClick={() => saveSelection("excerpt")}><Quote size={17} aria-hidden="true" />摘录</button>
@@ -378,32 +424,6 @@ function ReaderSession({ book, origin }: { book: BookMeta; origin: BookTransitio
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
-
-      <div className="reader-transition-layer" aria-hidden="true">
-        {reducedMotion ? !showPages && (
-          <div className="reader-transition-book"><img src={book.cover} alt="" /></div>
-        ) : (
-          <motion.div className="reader-transition-book" initial={initialBookTransform}
-            animate={{ x: 0, y: 0, scale: 1, rotateY: 0, opacity: showPages ? 0 : 1 }}
-            onAnimationComplete={() => setFlightComplete(true)}
-            transition={{
-              default: { duration: BOOK_TRANSITION_MS / 1000, ease: [0.22, 1, 0.36, 1] },
-              opacity: { duration: 0.2, ease: "easeOut" },
-            }}>
-            <motion.img src={book.cover} alt="" initial={false} animate={{ rotateY: showPages ? -28 : 0 }}
-              transition={{ duration: .2, ease: "easeOut" }} style={{ transformOrigin: "left center" }} />
-          </motion.div>
-        )}
       </div>
-    </>
   );
 }
-
-export const ReadingView: React.FC<{ origin: BookTransitionOrigin | null }> = ({ origin }) => {
-  const activeBookId = useReaderStore((state) => state.activeBookId);
-  const book = useReaderStore((state) =>
-    state.library.find((entry) => entry.id === activeBookId) ?? state.sampleLibrary.find((entry) => entry.id === activeBookId)
-  );
-  return book ? <ReaderSession key={book.id} book={book} origin={origin} /> : null;
-};

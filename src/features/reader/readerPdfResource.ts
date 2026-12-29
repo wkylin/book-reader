@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { getDocument, type PDFDocumentProxy, type PDFDocumentLoadingTask, type RenderTask } from "pdfjs-dist";
-import "@/parsers/pdf";
+import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from "pdfjs-dist";
 
 interface PdfSession {
   promise: Promise<PDFDocumentProxy>;
@@ -16,8 +15,8 @@ function acquirePdf(blob: Blob) {
   let session = sessions.get(blob);
   if (!session) {
     let loading: PDFDocumentLoadingTask | undefined;
-    const promise = blob.arrayBuffer().then((buffer) => {
-      loading = getDocument({ data: new Uint8Array(buffer) });
+    const promise = Promise.all([blob.arrayBuffer(), import("@/parsers/pdf")]).then(([buffer, { openPdf }]) => {
+      loading = openPdf(buffer);
       return loading.promise;
     }).catch(async (error: unknown) => {
       await loading?.destroy().catch(() => {});

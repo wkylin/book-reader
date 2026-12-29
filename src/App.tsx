@@ -1,12 +1,20 @@
+import { useEffect } from "react";
 import { useLibraryPersistence } from "@/app/useLibraryPersistence";
-import { ReadingView } from "@/features/reader/ReadingView";
+import { BookJourney } from "@/features/reader/BookJourney";
 import { ShelfView } from "@/features/shelf/ShelfView";
 import { useReaderStore } from "@/store/readerStore";
 
 export default function App() {
   const view = useReaderStore((state) => state.view);
+  const activeBookId = useReaderStore((state) => state.activeBookId);
   const transitionOrigin = useReaderStore((state) => state.transitionOrigin);
-  const { status, saveError, retryLoad, retrySave } = useLibraryPersistence();
+  const { status, saveError, retryLoad, retrySave, isolatedCount, exportIsolated, exportError } = useLibraryPersistence();
+
+  useEffect(() => {
+    if (status === "ready" && !performance.getEntriesByName("qiyue:shelf-ready").length) {
+      performance.measure("qiyue:shelf-ready");
+    }
+  }, [status]);
 
   if (status === "loading") {
     return <div className="min-h-screen bg-stone-900 p-8 text-stone-300" role="status">正在加载书架…</div>;
@@ -26,11 +34,16 @@ export default function App() {
 
   return (
     <div className="font-serif">
-      {/* Keep the shelf's 3D previews mounted while the reader covers them. */}
+      {/* Keep the selected slot mounted so the book can return to its live position. */}
       <div aria-hidden={view === "reading"} inert={view === "reading"}>
         <ShelfView />
       </div>
-      {view === "reading" && <ReadingView origin={transitionOrigin} />}
+      {view === "reading" && activeBookId && <BookJourney key={activeBookId} id={activeBookId} origin={transitionOrigin} />}
+      {isolatedCount > 0 && view === "shelf" && <aside className="library-storage-notice" role="status">
+        {isolatedCount} 本书的记录暂时无法读取，其余藏书可以继续使用。
+        <button onClick={() => void exportIsolated()}>导出原记录</button>
+        {exportError && <span role="alert">{exportError}</span>}
+      </aside>}
       {saveError && (
         <div role="alert" className="fixed bottom-4 left-4 z-100 rounded bg-red-950 p-3 text-sm text-red-100 shadow-lg">
           书架更改未能保存。<button type="button" onClick={retrySave} className="ml-3 underline">重试保存</button>

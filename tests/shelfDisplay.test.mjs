@@ -16,11 +16,12 @@ import {
   computeShelfGeometry,
   formatLabel,
   readingPercent,
+  selectedBookProjection,
   shelfBookShape,
   shelfDragIndex,
   shelfScrollTarget,
 } from "../src/features/shelf/shelfGeometry.ts";
-import { bookBlurb, bookPreviewMeta } from "../src/features/shelf/bookPreview.ts";
+import { bookBlurb, bookPreviewMeta, recentPersonalBook, resumePosition, shelfReadLabel } from "../src/features/shelf/bookPreview.ts";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/;
 
@@ -95,39 +96,40 @@ test("the shelf scroll target keeps the pulled-out book centered when the row ov
   assert.equal(shelfScrollTarget(shapes, 10, geometry, 1400), 0);
 
   const viewportWidth = 350;
-  const contentWidth = 20 * 44 + geometry.coverWidth + geometry.rowPadding * 2 + geometry.activeGap * 2;
+  const selectedWidth = selectedBookProjection(geometry, 1).width;
+  const contentWidth = 19 * geometry.spineWidth + selectedWidth + geometry.rowPadding * 2 + geometry.activeGap * 2;
   const maxScroll = contentWidth - viewportWidth;
-  const firstCenter = geometry.rowPadding + geometry.activeGap + (44 + geometry.coverWidth) / 2;
-  assert.equal(shelfScrollTarget(shapes, 0, geometry, viewportWidth), Math.round(firstCenter - viewportWidth / 2));
-  const lastCenter = geometry.rowPadding + 19 * 44 + geometry.activeGap + (44 + geometry.coverWidth) / 2;
-  assert.equal(shelfScrollTarget(shapes, 19, geometry, viewportWidth), Math.round(lastCenter - viewportWidth / 2));
+  const firstCenter = geometry.rowPadding + geometry.activeGap + selectedWidth / 2;
+  assert.equal(shelfScrollTarget(shapes, 0, geometry, viewportWidth), Math.max(0, Math.round(firstCenter - viewportWidth / 2)));
+  const lastCenter = geometry.rowPadding + 19 * geometry.spineWidth + geometry.activeGap + selectedWidth / 2;
+  assert.equal(shelfScrollTarget(shapes, 19, geometry, viewportWidth), Math.round(Math.min(maxScroll, lastCenter - viewportWidth / 2)));
 
   const middle = shelfScrollTarget(shapes, 10, geometry, viewportWidth);
-  const activeCenter = geometry.rowPadding + 10 * 44 + geometry.activeGap + (44 + geometry.coverWidth) / 2;
+  const activeCenter = geometry.rowPadding + 10 * geometry.spineWidth + geometry.activeGap + selectedWidth / 2;
   assert.equal(middle, Math.round(activeCenter - viewportWidth / 2));
   assert.ok(middle > 0 && middle < maxScroll);
 
   // Opening the preview widens the active slot and keeps it centered as well.
-  const previewContentWidth = 20 * 44 + geometry.previewWidth + geometry.rowPadding * 2 + geometry.activeGap * 2;
+  const previewContentWidth = 19 * geometry.spineWidth + geometry.previewWidth + geometry.rowPadding * 2 + geometry.activeGap * 2;
   const previewMaxScroll = previewContentWidth - viewportWidth;
-  const previewCenter = geometry.rowPadding + 10 * 44 + geometry.activeGap + geometry.previewWidth / 2;
+  const previewCenter = geometry.rowPadding + 10 * geometry.spineWidth + geometry.activeGap + geometry.previewWidth / 2;
   const previewTarget = shelfScrollTarget(shapes, 10, geometry, viewportWidth, true);
   assert.equal(previewTarget, Math.round(previewCenter - viewportWidth / 2));
   assert.ok(previewTarget > middle && previewTarget < previewMaxScroll);
-  const lastPreviewCenter = geometry.rowPadding + 19 * 44 + geometry.activeGap + geometry.previewWidth / 2;
+  const lastPreviewCenter = geometry.rowPadding + 19 * geometry.spineWidth + geometry.activeGap + geometry.previewWidth / 2;
   assert.equal(shelfScrollTarget(shapes, 19, geometry, viewportWidth, true), Math.round(lastPreviewCenter - viewportWidth / 2));
 
   // On a phone-sized stage the first and last book clamp to the row edges.
   const phoneGeometry = computeShelfGeometry(350, 300);
-  const phoneContent = 20 * phoneGeometry.spineWidth + phoneGeometry.coverWidth + phoneGeometry.rowPadding * 2 +
+  const phoneContent = 19 * phoneGeometry.spineWidth + selectedBookProjection(phoneGeometry, 1).width + phoneGeometry.rowPadding * 2 +
     phoneGeometry.activeGap * 2;
   const phoneMaxScroll = phoneContent - viewportWidth;
   assert.equal(shelfScrollTarget(shapes, 0, phoneGeometry, viewportWidth), 0);
   assert.equal(shelfScrollTarget(shapes, 19, phoneGeometry, viewportWidth), Math.round(phoneMaxScroll));
 
   assert.equal(shelfScrollTarget([], 0, geometry, viewportWidth), 0);
-  assert.equal(shelfScrollTarget(shapes, 99, geometry, viewportWidth), Math.round(lastCenter - viewportWidth / 2));
-  assert.equal(shelfScrollTarget(shapes, -5, geometry, viewportWidth), Math.round(firstCenter - viewportWidth / 2));
+  assert.equal(shelfScrollTarget(shapes, 99, geometry, viewportWidth), Math.round(Math.min(maxScroll, lastCenter - viewportWidth / 2)));
+  assert.equal(shelfScrollTarget(shapes, -5, geometry, viewportWidth), Math.max(0, Math.round(firstCenter - viewportWidth / 2)));
 });
 
 test("open-book previews pick a short excerpt and readable metadata", () => {
@@ -143,7 +145,7 @@ test("open-book previews pick a short excerpt and readable metadata", () => {
     sourceFile: "测试书.txt",
   };
   assert.equal(bookBlurb(book), "窗外 的光。 落在书页上。");
-  assert.equal(bookPreviewMeta(book), "TXT · 1 页 · 64%");
+  assert.equal(bookPreviewMeta(book), "TXT · 流式正文 · 64%");
 
   const longBlurb = bookBlurb({
     ...book,
@@ -229,4 +231,19 @@ test("cover palettes stay shelf-friendly and keep spine text readable", () => {
   assert.deepEqual(seeded, paletteFromSeed("epub-demo:百年孤独"));
   assert.notDeepEqual(seeded, paletteFromSeed("epub-demo:瓦尔登湖"));
   for (const value of Object.values(seeded)) assert.match(value, HEX_COLOR);
+});
+
+
+test("personal reading actions resume the most recently opened book across formats", () => {
+  const book = { title: "A", id: "a", format: "txt", progress: 0, pages: [{ kind: "text", text: "abc" }], toc: [{ label: "第一章", pageIndex: 0 }] };
+  assert.equal(shelfReadLabel(book, true), "阅读示例");
+  assert.equal(shelfReadLabel(book, false), "开始阅读");
+  assert.equal(recentPersonalBook([book]), undefined);
+  const legacy = { ...book, lastLocation: { index: 0, offset: 1 }, progress: .2 };
+  const recent = { ...legacy, id: "b", lastReadAt: 21 };
+  assert.equal(recentPersonalBook([legacy, recent]), recent);
+  assert.equal(recentPersonalBook([recent, legacy]), recent);
+  assert.equal(resumePosition(recent), "第一章");
+  assert.equal(shelfReadLabel(recent, false), "继续阅读");
+  assert.equal(resumePosition({ ...recent, format: "pdf", faceCount: 6, lastLocation: { index: 3, offset: 0 } }), "第 4 页");
 });
