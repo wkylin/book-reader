@@ -14,15 +14,33 @@ import { ShelfDetail } from "@/features/shelf/ShelfDetail";
 import {
   clamp,
   computeShelfGeometry,
+  SHELF_BOOK_VIEW_PRESETS,
   SHELF_MAX_SHOWCASE_HEIGHT,
+  shelfBookAngle,
   shelfBookShape,
   shelfDragIndex,
   shelfScrollTarget,
   type ShelfGeometry,
+  type ShelfBookViewPreset,
 } from "@/features/shelf/shelfGeometry";
 import "@/features/shelf/shelf.css";
 
 const ImportModal = lazy(() => import("./components/ImportModal").then((module) => ({ default: module.ImportModal })));
+
+let webglSupport: boolean | undefined;
+function supportsWebGL(): boolean {
+  if (webglSupport !== undefined) return webglSupport;
+  if (typeof document === "undefined") return false;
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+    webglSupport = Boolean(context);
+  } catch {
+    webglSupport = false;
+  }
+  return webglSupport;
+}
 
 interface RemovedBook {
   book: BookMeta;
@@ -76,6 +94,15 @@ export const ShelfView: React.FC = React.memo(() => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [webglAvailable] = useState(supportsWebGL);
+  const [sceneBookId, setSceneBookId] = useState<string | null>(null);
+  const [sceneReadyId, setSceneReadyId] = useState<string | null>(null);
+  const [angleOverride, setAngleOverride] = useState<{
+    bookId: string;
+    preset: string | null;
+    tilt: number;
+    rotation: number;
+  } | null>(null);
   const [geometry, setGeometry] = useState<ShelfGeometry>(INITIAL_SHELF_GEOMETRY);
   const [stageWidth, setStageWidth] = useState(0);
   const showcaseRef = useRef<HTMLDivElement>(null);
@@ -111,10 +138,62 @@ export const ShelfView: React.FC = React.memo(() => {
     count + getBookAnnotations(book).filter((entry) => entry.kind === "bookmark").length, 0);
   const isFilteredEmpty = sourceBooks.length > 0 && !activeBook;
   const isEmptySample = sourceBooks.length === 0 && activeSource === "sample";
+  const activeAngle = activeBook
+    ? angleOverride?.bookId === activeBook.id
+      ? { tilt: angleOverride.tilt, rotation: angleOverride.rotation }
+      : shelfBookAngle()
+    : null;
+  const activePreset = activeBook && angleOverride?.bookId === activeBook.id ? angleOverride.preset : null;
+  const sceneEnabled = Boolean(activeBookId) && !isEditing && !isDragging && view === "shelf" && webglAvailable;
+  const activeSceneBookId = sceneEnabled && sceneBookId === activeBookId ? sceneBookId : null;
+  const controlsVisible = Boolean(activeBook && activeSceneBookId && !previewOpen && sceneReadyId === activeBook.id);
 
   useEffect(() => {
     if (removed.length) undoButton.current?.focus({ preventScroll: true });
   }, [removed.length]);
+
+  useEffect(() => {
+    if (!sceneEnabled || !activeBookId) return;
+    type IdleWindow = Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    const idleWindow = window as IdleWindow;
+    let idleHandle: number | undefined;
+    const timer = window.setTimeout(() => {
+      const mount = () => setSceneBookId(activeBookId);
+      if (typeof idleWindow.requestIdleCallback === "function") {
+        idleHandle = idleWindow.requestIdleCallback(mount, { timeout: 350 });
+      } else {
+        mount();
+      }
+    }, 160);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleHandle !== undefined && typeof idleWindow.cancelIdleCallback === "function") {
+        idleWindow.cancelIdleCallback(idleHandle);
+      }
+    };
+  }, [sceneEnabled, activeBookId]);
+
+  const handleSceneReadyChange = (bookId: string, ready: boolean) => {
+    setSceneReadyId((current) => (ready ? bookId : current === bookId ? null : current));
+  };
+
+  const handleSceneDragStart = () => {
+    if (!activeBook || !activeAngle) return;
+    setAngleOverride((current) => {
+      if (current?.bookId === activeBook.id) {
+        return current.preset === null ? current : { ...current, preset: null };
+      }
+      return { bookId: activeBook.id, preset: null, tilt: activeAngle.tilt, rotation: activeAngle.rotation };
+    });
+  };
+
+  const applyAnglePreset = (preset: ShelfBookViewPreset) => {
+    if (!activeBook) return;
+    setAngleOverride({ bookId: activeBook.id, preset: preset.id, tilt: preset.tilt, rotation: preset.rotation });
+  };
 
   useLayoutEffect(() => {
     const element = showcaseRef.current;
@@ -437,13 +516,20 @@ export const ShelfView: React.FC = React.memo(() => {
     setPreviewOpen((open) => !open);
   };
 
+  const coverRectFor = (preview: boolean) => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return null;
+    const cover = preview
+      ? scroller.querySelector<HTMLElement>(".shelf-book.is-active .shelf-preview-cover")
+      : scroller.querySelector<HTMLElement>(".shelf-book.is-active .shelf-book-3d.is-ready [data-book-cover-trigger]")
+        ?? scroller.querySelector<HTMLElement>(".shelf-book.is-active .shelf-book-cover");
+    const rect = cover?.getBoundingClientRect();
+    return rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null;
+  };
+
   const openActiveBook = () => {
     if (!activeBook) return;
-    const selector = previewOpen
-      ? ".shelf-book.is-active .shelf-preview-cover"
-      : ".shelf-book.is-active .shelf-book-cover";
-    const rect = scrollerRef.current?.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
-    openBook(activeBook.id, rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null);
+    openBook(activeBook.id, coverRectFor(previewOpen));
     setPreviewOpen(false);
   };
 
@@ -464,9 +550,7 @@ export const ShelfView: React.FC = React.memo(() => {
       const index = ownLibrary.findIndex((book) => book.id === recent.id);
       scroller.scrollLeft = shelfScrollTarget(shape, index, geometry, scroller.clientWidth, false);
     }
-    const cover = scroller?.querySelector<HTMLElement>(".shelf-book.is-active .shelf-book-cover");
-    const rect = cover?.getBoundingClientRect();
-    openBook(recent.id, rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null);
+    openBook(recent.id, coverRectFor(false));
   };
 
   const shelfStyle = {
@@ -595,22 +679,45 @@ export const ShelfView: React.FC = React.memo(() => {
                     onClick={handleShelfClick}
                   >
                     <div className="shelf-row" role="list" aria-label="书架上的书">
-                      {visibleBooks.map((book) => (
-                        <ShelfBookCard
-                          key={book.id}
-                          book={book}
-                          geometry={geometry}
-                          sample={activeSource === "sample"}
-                          active={book.id === activeBook.id}
-                          previewOpen={previewOpen}
-                          onSelect={() => handleSelect(book.id)}
-                          onPreview={openPreviewFromCard}
-                          onRead={(origin) => { openBook(book.id, origin); setPreviewOpen(false); }}
-                          onRemove={isEditing ? () => setPendingRemoval(book) : undefined}
-                        />
-                      ))}
+                      {visibleBooks.map((book) => {
+                        const active = book.id === activeBook.id;
+                        return (
+                          <ShelfBookCard
+                            key={book.id}
+                            book={book}
+                            geometry={geometry}
+                            sample={activeSource === "sample"}
+                            active={active}
+                            previewOpen={previewOpen}
+                            sceneAngle={active && activeSceneBookId === book.id && activeAngle ? activeAngle : undefined}
+                            onReadActive={active ? openActiveBook : undefined}
+                            onSceneDragStart={active ? handleSceneDragStart : undefined}
+                            onSceneReadyChange={active ? (ready) => handleSceneReadyChange(book.id, ready) : undefined}
+                            onSelect={() => handleSelect(book.id)}
+                            onPreview={openPreviewFromCard}
+                            onRead={(origin) => { openBook(book.id, origin); setPreviewOpen(false); }}
+                            onRemove={isEditing ? () => setPendingRemoval(book) : undefined}
+                          />
+                        );
+                      })}
                     </div>
                   </div>
+                  {controlsVisible && activeBook && activeAngle && (
+                    <div className="shelf-3d-controls" role="group" aria-label="书本 3D 视角">
+                      <span className="shelf-3d-hint">拖动旋转 · 点封面阅读</span>
+                      {SHELF_BOOK_VIEW_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          className="shelf-3d-preset"
+                          aria-pressed={activePreset === preset.id}
+                          onClick={() => applyAnglePreset(preset)}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="shelf-plank" aria-hidden="true" />
                 </div>
                 <ShelfDetail

@@ -141,3 +141,28 @@ export function readingPercent(progress: number): number {
 export function formatLabel(format: string): string {
   return format.toLocaleUpperCase();
 }
+
+export interface ShelfBookAngle {
+  tilt: number;
+  rotation: number;
+}
+
+export interface ShelfBookViewPreset extends ShelfBookAngle {
+  id: string;
+  label: string;
+}
+
+/** Closed-book poses from InteractiveBook: front, 3/4, spine, back and top view. */
+export const SHELF_BOOK_VIEW_PRESETS: readonly ShelfBookViewPreset[] = [
+  { id: "front", label: "正面", tilt: 0, rotation: 0 },
+  { id: "three-quarter", label: "3/4", tilt: 4, rotation: 24 },
+  { id: "spine", label: "书脊", tilt: 4, rotation: -90 },
+  { id: "back", label: "封底", tilt: 4, rotation: 180 },
+  { id: "top", label: "俯视", tilt: -48, rotation: 24 },
+] as const;
+
+/** Open the 3D cover in the same pose as the flat CSS shelf book, so it never
+    has to rotate into place when the scene takes over. */
+export function shelfBookAngle(): ShelfBookAngle {
+  return { tilt: 0, rotation: -SHELF_SELECTED_ANGLE };
+}

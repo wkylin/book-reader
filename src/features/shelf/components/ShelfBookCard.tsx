@@ -4,8 +4,13 @@ import type { ShelfBook } from "@/domain/book";
 import type { BookTransitionOrigin } from "@/app/bookTransition";
 import { useCoverPalette } from "@/features/shelf/coverPalette";
 import { bookBlurb, bookPreviewMeta, shelfReadLabel } from "@/features/shelf/bookPreview";
-import { formatLabel, selectedBookProjection, SHELF_SELECTED_ANGLE, shelfBookShape, type ShelfGeometry } from "@/features/shelf/shelfGeometry";
+import {
+  formatLabel, selectedBookProjection, SHELF_SELECTED_ANGLE, shelfBookShape,
+  type ShelfBookAngle, type ShelfGeometry,
+} from "@/features/shelf/shelfGeometry";
 import "@/features/shelf/components/ShelfBookCard.css";
+
+const ShelfBook3D = React.lazy(() => import("./ShelfBook3D"));
 
 interface ShelfBookCardProps {
   book: ShelfBook;
@@ -13,6 +18,10 @@ interface ShelfBookCardProps {
   sample: boolean;
   active: boolean;
   previewOpen: boolean;
+  sceneAngle?: ShelfBookAngle;
+  onReadActive?: () => void;
+  onSceneDragStart?: () => void;
+  onSceneReadyChange?: (ready: boolean) => void;
   onSelect: () => void;
   onPreview: () => void;
   onRead: (origin: BookTransitionOrigin | null) => void;
@@ -25,6 +34,10 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
   sample,
   active,
   previewOpen,
+  sceneAngle,
+  onReadActive,
+  onSceneDragStart,
+  onSceneReadyChange,
   onSelect,
   onPreview,
   onRead,
@@ -40,7 +53,10 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
   const isPreview = active && previewOpen;
 
   const handleTrigger = () => {
-    if (active) onPreview();
+    if (active) {
+      if (onReadActive) onReadActive();
+      else onPreview();
+    }
     else onSelect();
   };
 
@@ -74,10 +90,10 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
         type="button"
         className="shelf-book-trigger"
         onClick={handleTrigger}
-        aria-label={active ? `预览 ${book.title}` : `查看 ${book.title}`}
+        aria-label={active ? `阅读 ${book.title}` : `查看 ${book.title}`}
         aria-hidden={isPreview || undefined}
         tabIndex={isPreview ? -1 : 0}
-        title={active ? `打开《${book.title}》预览` : `抽出《${book.title}》看看`}
+        title={active ? `打开《${book.title}》阅读` : `抽出《${book.title}》看看`}
       >
         <span className="shelf-book-solid" aria-hidden="true">
           <span className="shelf-book-spine">
@@ -102,6 +118,21 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
           </span>
         </span>
       </button>
+      {active && sceneAngle && (
+        <React.Suspense fallback={null}>
+          <ShelfBook3D
+            book={book}
+            palette={palette}
+            width={geometry.coverWidth}
+            height={geometry.coverHeight}
+            spineWidth={geometry.spineWidth * shape.spineScale}
+            angle={sceneAngle}
+            onOpenRequest={() => { if (onReadActive) onReadActive(); else onPreview(); }}
+            onDragStart={onSceneDragStart}
+            onReadyChange={onSceneReadyChange}
+          />
+        </React.Suspense>
+      )}
       <div
         className="shelf-book-spread"
         role="group"

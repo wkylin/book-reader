@@ -17,9 +17,12 @@ import {
   formatLabel,
   readingPercent,
   selectedBookProjection,
+  shelfBookAngle,
   shelfBookShape,
   shelfDragIndex,
   shelfScrollTarget,
+  SHELF_BOOK_VIEW_PRESETS,
+  SHELF_SELECTED_ANGLE,
 } from "../src/features/shelf/shelfGeometry.ts";
 import { bookBlurb, bookPreviewMeta, recentPersonalBook, resumePosition, shelfReadLabel } from "../src/features/shelf/bookPreview.ts";
 
@@ -246,4 +249,12 @@ test("personal reading actions resume the most recently opened book across forma
   assert.equal(resumePosition(recent), "第一章");
   assert.equal(shelfReadLabel(recent, false), "继续阅读");
   assert.equal(resumePosition({ ...recent, format: "pdf", faceCount: 6, lastLocation: { index: 3, offset: 0 } }), "第 4 页");
+});
+
+
+test("the 3D shelf cover opens in the CSS book pose with stable view presets", () => {
+  assert.deepEqual(shelfBookAngle(), { tilt: 0, rotation: -SHELF_SELECTED_ANGLE });
+  assert.deepEqual(SHELF_BOOK_VIEW_PRESETS.map(({ label }) => label), ["正面", "3/4", "书脊", "封底", "俯视"]);
+  const poses = [shelfBookAngle(), ...SHELF_BOOK_VIEW_PRESETS];
+  assert.equal(new Set(poses.map(({ tilt, rotation }) => `${tilt}:${rotation}`)).size, poses.length);
 });

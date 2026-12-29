@@ -1,0 +1,72 @@
+/* The selected shelf book's live 3D cover. It overlays the flat CSS volume and
+   only the page-sized cover trigger accepts pointer input, leaving the shelf's
+   own drag/scroll gestures available around the book. */
+.shelf-book-3d {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 6;
+  width: calc(var(--shelf-cover-w) + 46px);
+  height: var(--shelf-cover-h);
+  /* Perspective makes the near spine edge slightly taller than the CSS book;
+     anchor at the shelf line and squash the difference back to the same box. */
+  transform-origin: 50% 100%;
+  transform: translate(calc(-50% + .5px), 0) scale(1.005, .9768);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .26s ease;
+}
+
+.shelf-book-3d.is-ready {
+  opacity: 1;
+}
+
+.shelf-book-3d.is-ready [data-book-cover-trigger] {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.shelf-book-3d.is-ready [data-book-cover-trigger]:active {
+  cursor: grabbing;
+}
+
+/* Hand the slot over from the flat CSS volume to the 3D cover once it is ready.
+   Use visibility rather than opacity: fading the 3D book in over the flat cover
+   keeps the CSS volume's 3D transforms intact (opacity would flatten them). */
+.shelf-book.is-active:has(.shelf-book-3d.is-ready) .shelf-book-solid {
+  visibility: hidden;
+  transition:
+    transform var(--shelf-motion, 560ms) var(--shelf-ease, cubic-bezier(.22, .8, .24, 1)),
+    opacity .2s ease,
+    visibility 0s linear .28s;
+}
+
+.shelf-book.is-active:has(.shelf-book-3d.is-ready) .shelf-book-trigger {
+  pointer-events: none;
+}
+
+/* Keep the scene mounted while the spread preview is open, but out of its way. */
+.shelf-book.is-preview .shelf-book-3d,
+.shelf-book.is-preview .shelf-book-3d * {
+  visibility: hidden !important;
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+/* The component's own padding reserves space for its toolbar and controls; the
+   shelf grid already does that, so let the 3D book fill the selected slot. */
+.shelf-book-3d .shelf-3d-book {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: transparent;
+}
+
+.shelf-book-3d .shelf-3d-book [class*="previewLoading--"],
+.shelf-book-3d .shelf-3d-book [class*="hint--"],
+.shelf-book-3d .shelf-3d-book [class*="angleControls--"] {
+  display: none !important;
+}
