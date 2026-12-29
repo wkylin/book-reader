@@ -305,6 +305,22 @@
     visibility 0s;
 }
 
+.shelf-scroll.is-dragging .shelf-book-cover,
+.shelf-scroll.is-dragging .shelf-book-spine {
+  transition-duration: var(--shelf-motion);
+}
+
+.shelf-scroll.is-dragging .shelf-book-spread {
+  transition:
+    opacity var(--shelf-motion) ease,
+    transform var(--shelf-motion) var(--shelf-ease),
+    visibility 0s linear var(--shelf-motion);
+}
+
+.shelf-scroll.is-dragging .shelf-book.is-preview .shelf-book-spread {
+  transition-delay: 0s;
+}
+
 .shelf-preview-cover {
   position: relative;
   flex: 0 0 50%;

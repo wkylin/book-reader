@@ -1,4 +1,5 @@
 import type { BookMeta } from "../domain/book.ts";
+import { STARTER_COMIC } from "./starterComic.ts";
 
 /**
  * Built-in starter library shown on a first visit so the shelf interaction is
@@ -797,15 +798,30 @@ export const STARTER_BOOKS: BookMeta[] = [
       0
     ],
     "sourceFile": "活着.txt"
-  }
+  },
+  STARTER_COMIC,
 ];
 
-/** Return an independent copy so reader progress never mutates the starter data. */
-export function createStarterLibrary(): BookMeta[] {
-  return STARTER_BOOKS.map((book) => ({
+function copyStarterBook(book: BookMeta): BookMeta {
+  return {
     ...book,
     pages: book.pages.map((page) => ({ ...page })),
-    toc: book.toc.map((entry) => ({ ...entry })),
+    toc: book.toc.map((entry) => entry.location
+      ? { ...entry, location: { ...entry.location } }
+      : { ...entry }),
     bookmarks: [...book.bookmarks],
-  }));
+    ...(book.lastLocation && { lastLocation: { ...book.lastLocation } }),
+    ...(book.annotations && { annotations: book.annotations.map((entry) => ({ ...entry, location: { ...entry.location } })) }),
+    ...(book.readingSettings && { readingSettings: { ...book.readingSettings } }),
+  };
+}
+
+/** Return independent copies so reader progress never mutates the starter data. */
+export function createStarterLibrary(): BookMeta[] {
+  return STARTER_BOOKS.map(copyStarterBook);
+}
+
+/** Add only the newly introduced comic when migrating an existing sample shelf. */
+export function createStarterComic(): BookMeta {
+  return copyStarterBook(STARTER_COMIC);
 }

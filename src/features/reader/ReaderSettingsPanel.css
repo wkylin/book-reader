@@ -1,0 +1,224 @@
+.reader-settings-panel-content {
+  display: grid;
+  gap: 20px;
+  color: var(--reader-text);
+  font: 13px/1.5 system-ui, -apple-system, "PingFang SC", sans-serif;
+  padding-bottom: 16px;
+}
+
+.reader-setting-section {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid var(--reader-border);
+  padding-top: 16px;
+}
+
+.reader-setting-section h3 {
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0 0 2px;
+  color: var(--reader-text);
+}
+
+.reader-setting-field {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.reader-setting-field legend {
+  color: var(--reader-muted);
+  font-size: 12px;
+  padding: 0 0 6px;
+}
+
+.reader-setting-segments {
+  display: flex;
+  border: 1px solid var(--reader-border);
+  border-radius: 7px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.reader-setting-segments button {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  border-radius: 4px;
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  color: var(--reader-muted);
+  white-space: nowrap;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reader-setting-segments button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--reader-accent) 18%, var(--reader-panel));
+  color: var(--reader-text);
+  font-weight: 600;
+}
+
+.reader-setting-segments button:focus-visible,
+.reader-theme-option:focus-visible,
+.reader-setting-action:focus-visible,
+.reader-setting-toggle:focus-visible,
+.reader-setting-reset:focus-visible {
+  outline: 2px solid var(--reader-accent);
+  outline-offset: 2px;
+}
+
+.reader-theme-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.reader-theme-option {
+  min-width: 0;
+  padding: 5px 5px 8px;
+  border: 1px solid var(--reader-border);
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--reader-text);
+}
+
+.reader-theme-option[aria-pressed="true"] {
+  border-color: var(--reader-accent);
+  box-shadow: 0 0 0 1px var(--reader-accent);
+}
+
+.reader-theme-preview {
+  height: 74px;
+  display: grid;
+  place-items: center;
+  background: var(--preview-desk);
+  border-radius: 4px;
+}
+
+.reader-theme-mini-book {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 76%;
+  max-width: 120px;
+  aspect-ratio: 1.43;
+  border: 1px solid color-mix(in srgb, var(--preview-ink) 20%, var(--preview-paper));
+  border-radius: 3px 4px 4px 3px;
+  background: var(--preview-paper);
+  color: var(--preview-ink);
+  box-shadow: 0 4px 8px rgb(0 0 0 / .2);
+  overflow: hidden;
+}
+
+.reader-theme-mini-book > span:first-child {
+  display: grid;
+  place-items: center;
+  font: 600 18px/1 'Songti SC', SimSun, serif;
+  background: linear-gradient(to right, transparent 81%, rgb(0 0 0 / .13));
+  border-right: 1px solid color-mix(in srgb, var(--preview-paper) 82%, var(--preview-ink));
+}
+
+.reader-theme-mini-book > span:last-child {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px;
+  background: linear-gradient(to left, transparent 86%, rgb(0 0 0 / .08));
+}
+
+.reader-theme-mini-book i {
+  height: 1px;
+  width: 100%;
+  background: var(--preview-ink);
+  opacity: .55;
+}
+.reader-theme-mini-book i:last-child { width: 64%; }
+
+.reader-theme-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 7px 3px 1px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.reader-theme-caption svg { color: var(--reader-accent); flex-shrink: 0; }
+.reader-theme-option small { display: block; margin-inline: 3px; color: var(--reader-muted); font-size: 10px; }
+.reader-setting-hint { margin: -3px 0 0; color: var(--reader-muted); font-size: 11px; line-height: 1.6; }
+
+.reader-setting-range { display: grid; gap: 6px; }
+.reader-setting-range-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.reader-setting-range output { font-size: 12px; color: var(--reader-muted); font-variant-numeric: tabular-nums; }
+.reader-setting-range input { display: block; width: 100%; accent-color: var(--reader-accent); min-height: 22px; cursor: pointer; }
+
+.reader-setting-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  min-height: 35px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--reader-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reader-setting-toggle-track {
+  width: 34px;
+  height: 19px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--reader-muted) 32%, var(--reader-panel));
+  display: flex;
+  padding: 2px;
+  align-items: center;
+  transition: background .18s ease;
+}
+
+.reader-setting-toggle-track > span {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--reader-panel);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .15);
+  transition: transform .18s ease;
+}
+
+.reader-setting-toggle[aria-checked="true"] .reader-setting-toggle-track { background: var(--reader-accent); }
+.reader-setting-toggle[aria-checked="true"] .reader-setting-toggle-track > span { transform: translateX(15px); }
+
+.reader-setting-action, .reader-setting-reset {
+  min-height: 38px;
+  border-radius: 6px;
+  border: 1px solid var(--reader-border);
+  background: transparent;
+  color: var(--reader-text);
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.reader-setting-reset { color: var(--reader-muted); }
+.reader-setting-action:hover, .reader-setting-reset:hover { border-color: var(--reader-accent); }
+
+@media (max-width: 640px) {
+  .reader-setting-segments button { min-height: 40px; }
+  .reader-setting-range input { min-height: 32px; }
+  .reader-setting-toggle, .reader-setting-action, .reader-setting-reset { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-setting-toggle-track, .reader-setting-toggle-track > span { transition: none; }
+}

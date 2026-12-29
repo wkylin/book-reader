@@ -2,21 +2,34 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { motion, AnimatePresence } from "framer-motion";
 import { Bookmark, BookOpen, LibraryBig, Plus, RefreshCw, RotateCcw, Search } from "lucide-react";
 import readingNookIllustration from "@/assets/reading-nook.webp";
-import type { BookMeta } from "@/domain/book";
+import { getBookAnnotations, type BookMeta } from "@/domain/book";
 import { useReaderStore, type ShelfSource } from "@/store/readerStore";
 import { FormatSelect } from "@/features/shelf/components/FormatSelect";
 import { ImportModal } from "@/features/shelf/components/ImportModal";
 import { ShelfBookCard } from "@/features/shelf/components/ShelfBookCard";
 import { ShelfDetail } from "@/features/shelf/ShelfDetail";
 import {
+  clamp,
   computeShelfGeometry,
   shelfBookShape,
+  shelfDragIndex,
   shelfScrollTarget,
   type ShelfGeometry,
 } from "@/features/shelf/shelfGeometry";
 import "@/features/shelf/shelf.css";
 
 const INITIAL_SHELF_GEOMETRY = computeShelfGeometry(1280, 380);
+const SHELF_DRAG_SLOP = 8;
+
+interface ShelfDrag {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  startIndex: number;
+  selectedIndex: number;
+  stepWidth: number;
+  axis: "horizontal" | "vertical" | null;
+}
 
 function matchesFilter(book: { title: string; format: string }, query: string, format: string): boolean {
   return book.title.toLocaleLowerCase().includes(query) && (format === "all" || book.format === format);
@@ -38,12 +51,15 @@ export const ShelfView: React.FC = React.memo(() => {
   const [format, setFormat] = useState("all");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [geometry, setGeometry] = useState<ShelfGeometry>(INITIAL_SHELF_GEOMETRY);
   const [stageWidth, setStageWidth] = useState(0);
   const showcaseRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const centeredViewRef = useRef<string | null>(null);
   const pendingFocusRef = useRef(false);
+  const shelfDragRef = useRef<ShelfDrag | null>(null);
+  const suppressShelfClickRef = useRef(false);
 
   const activeSource: ShelfSource = storedSource ?? "sample";
   const sourceBooks = activeSource === "sample" ? sampleLibrary : ownLibrary;
@@ -64,7 +80,8 @@ export const ShelfView: React.FC = React.memo(() => {
   const activeIndex = activeBook ? visibleBooks.findIndex((book) => book.id === activeBook.id) : -1;
   const activeViewKey = activeBookId ? `${activeBookId}:${previewOpen ? "preview" : "shelf"}` : null;
   const readingCount = sourceBooks.filter((book) => book.progress > 0).length;
-  const bookmarkCount = sourceBooks.reduce((count, book) => count + book.bookmarks.length, 0);
+  const bookmarkCount = sourceBooks.reduce((count, book) =>
+    count + getBookAnnotations(book).filter((entry) => entry.kind === "bookmark").length, 0);
   const isFilteredEmpty = sourceBooks.length > 0 && !activeBook;
   const isEmptySample = sourceBooks.length === 0 && activeSource === "sample";
 
@@ -127,13 +144,14 @@ export const ShelfView: React.FC = React.memo(() => {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const animate = centeredViewRef.current !== null &&
       centeredViewRef.current !== activeViewKey &&
+      !isDragging &&
       !reduceMotion;
     centeredViewRef.current = activeViewKey;
     const frame = requestAnimationFrame(() => {
       scroller.scrollTo({ left: target, behavior: animate ? "smooth" : "auto" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [activeBookId, activeIndex, activeViewKey, geometry, previewOpen, shapes, stageWidth]);
+  }, [activeBookId, activeIndex, activeViewKey, geometry, previewOpen, shapes, stageWidth, isDragging]);
 
   useEffect(() => {
     if (!pendingFocusRef.current) return;
@@ -159,17 +177,15 @@ export const ShelfView: React.FC = React.memo(() => {
 
   useEffect(() => {
     if (!previewOpen || view !== "shelf") return;
-    // Clicking anywhere outside the preview controls closes the open book.
+    // The shelf handles its own clicks after distinguishing a tap from a drag.
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
       // The reader is a sibling overlay; clicks inside it must not close the preview underneath.
       if (!target.closest(".library-shell")) return;
       if (target.closest(
-        ".shelf-preview-read, .shelf-detail-open, .shelf-detail-arrow, .shelf-detail-toggle, .shelf-book-remove, .import-dialog",
+        ".shelf-scroll, .shelf-detail-open, .shelf-detail-arrow, .shelf-detail-toggle, .import-dialog",
       )) return;
-      // Another spine runs its own selection handler, which also closes the preview.
-      if (target.closest(".shelf-book:not(.is-active) .shelf-book-trigger")) return;
       if (target.closest(".library-shelf-stage")) pendingFocusRef.current = true;
       setPreviewOpen(false);
     };
@@ -179,8 +195,82 @@ export const ShelfView: React.FC = React.memo(() => {
 
   const selectIndex = (nextIndex: number) => {
     const nextBook = visibleBooks[nextIndex];
-    if (!nextBook || nextBook.id === activeBookId) return;
+    if (!nextBook) return;
     setActiveId(nextBook.id);
+  };
+
+  const handleShelfPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    suppressShelfClickRef.current = false;
+
+    shelfDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startIndex: activeIndex,
+      selectedIndex: activeIndex,
+      stepWidth: Math.max(48, geometry.spineWidth * 1.5),
+      axis: null,
+    };
+  };
+
+  const handleShelfPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = shelfDragRef.current;
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+
+    if (!drag.axis) {
+      if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SHELF_DRAG_SLOP) return;
+      drag.axis = Math.abs(deltaX) > Math.abs(deltaY) ? "horizontal" : "vertical";
+      suppressShelfClickRef.current = true;
+      if (drag.axis === "horizontal") {
+        // Capture after recognizing a drag so ordinary button clicks keep their targets.
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setIsDragging(true);
+      }
+    }
+
+    if (drag.axis !== "horizontal") return;
+    // Keep the scale anchored to the book that was selected when dragging began.
+    const position = drag.startIndex - deltaX / drag.stepWidth;
+    const nextIndex = shelfDragIndex(position, drag.selectedIndex, visibleBooks.length);
+    if (nextIndex !== drag.selectedIndex) {
+      drag.selectedIndex = nextIndex;
+      pendingFocusRef.current = false;
+      selectIndex(nextIndex);
+    }
+
+    const beyondEdge = position < 0 || position > visibleBooks.length - 1;
+    const offset = clamp(
+      (nextIndex - position) * drag.stepWidth * (beyondEdge ? 0.2 : 0.4),
+      -24,
+      24,
+    );
+    event.currentTarget.style.setProperty("--shelf-drag-offset", `${offset}px`);
+  };
+
+  const clearShelfDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (shelfDragRef.current?.pointerId !== event.pointerId) return;
+    shelfDragRef.current = null;
+    setIsDragging(false);
+    event.currentTarget.style.removeProperty("--shelf-drag-offset");
+  };
+
+  const handleShelfPointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) clearShelfDrag(event);
+  };
+
+  const handleShelfLostPointerCapture = (event: React.PointerEvent<HTMLDivElement>) => {
+    // Touch may transfer implicit pointer capture from a child button to the shelf.
+    if (event.target === event.currentTarget) clearShelfDrag(event);
+  };
+
+  const handleShelfClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!suppressShelfClickRef.current || event.detail === 0) return;
+    suppressShelfClickRef.current = false;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   const handleShelfKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -371,7 +461,7 @@ export const ShelfView: React.FC = React.memo(() => {
                   </button>
                 )}
               </div>
-              <p className="library-section-hint">点书脊抽出，点「打开」预览，点「阅读」开始；← → 切换。</p>
+              <p className="library-section-hint">点书脊抽出，点「打开」预览，点「阅读」开始；左右拖动或 ← → 切换。</p>
             </div>
             <div className="library-tools">
               <label className="library-search">
@@ -396,11 +486,18 @@ export const ShelfView: React.FC = React.memo(() => {
                 >
                   <div
                     ref={scrollerRef}
-                    className="shelf-scroll"
+                    className={`shelf-scroll${visibleBooks.length > 1 ? " is-draggable" : ""}${isDragging ? " is-dragging" : ""}`}
                     role="group"
-                    aria-label={previewOpen ? "书架，已展开书本预览，使用左右方向键切换书本" : "书架，可左右滑动，使用左右方向键切换书本"}
+                    aria-label={previewOpen ? "书架，已展开书本预览，左右拖动或使用左右方向键切换书本" : "书架，左右拖动或使用左右方向键切换书本"}
                     tabIndex={0}
                     onKeyDown={handleShelfKeyDown}
+                    onPointerDown={handleShelfPointerDown}
+                    onPointerMove={handleShelfPointerMove}
+                    onPointerUp={clearShelfDrag}
+                    onPointerCancel={clearShelfDrag}
+                    onPointerLeave={handleShelfPointerLeave}
+                    onLostPointerCapture={handleShelfLostPointerCapture}
+                    onClickCapture={handleShelfClickCapture}
                     onClick={handleShelfClick}
                   >
                     <div className="shelf-row" role="list" aria-label="书架上的书">

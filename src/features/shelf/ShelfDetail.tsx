@@ -1,6 +1,6 @@
 import React from "react";
 import { BookOpen, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
-import { readingLeafCount, type BookMeta } from "@/domain/book";
+import { getBookAnnotations, locationCount, type BookMeta } from "@/domain/book";
 import { formatLabel, readingPercent } from "@/features/shelf/shelfGeometry";
 
 interface ShelfDetailProps {
@@ -25,8 +25,9 @@ export const ShelfDetail: React.FC<ShelfDetailProps> = ({
   onRead,
 }) => {
   const percent = readingPercent(book.progress);
-  const facts = [`共 ${readingLeafCount(book)} 页`];
-  if (book.bookmarks.length > 0) facts.push(`${book.bookmarks.length} 枚书签`);
+  const facts = [`共 ${locationCount(book)} 页`];
+  const bookmarkCount = getBookAnnotations(book).filter((entry) => entry.kind === "bookmark").length;
+  if (bookmarkCount > 0) facts.push(`${bookmarkCount} 枚书签`);
 
   return (
     <section className="shelf-detail" aria-label="当前选中的书">

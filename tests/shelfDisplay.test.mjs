@@ -17,6 +17,7 @@ import {
   formatLabel,
   readingPercent,
   shelfBookShape,
+  shelfDragIndex,
   shelfScrollTarget,
 } from "../src/features/shelf/shelfGeometry.ts";
 import { bookBlurb, bookPreviewMeta } from "../src/features/shelf/bookPreview.ts";
@@ -69,6 +70,21 @@ test("each book keeps a stable, bounded shelf shape", () => {
     assert.ok(shape.spineScale >= 0.86 && shape.spineScale <= 1.14);
     assert.ok(shape.heightScale >= 0.88 && shape.heightScale <= 0.98);
   }
+});
+
+test("drag detents follow the pointer across books in either direction without threshold jitter", () => {
+  assert.equal(shelfDragIndex(2.57, 2, 8), 2);
+  assert.equal(shelfDragIndex(2.59, 2, 8), 3);
+  assert.equal(shelfDragIndex(2.49, 3, 8), 3);
+  assert.equal(shelfDragIndex(2.41, 3, 8), 2);
+
+  assert.equal(shelfDragIndex(5.8, 2, 8), 6);
+  assert.equal(shelfDragIndex(1.2, 6, 8), 1);
+  assert.equal(shelfDragIndex(2, 1, 8), 2);
+  assert.equal(shelfDragIndex(20, 2, 8), 7);
+  assert.equal(shelfDragIndex(-10, 7, 8), 0);
+  assert.equal(shelfDragIndex(10, 0, 1), 0);
+  assert.equal(shelfDragIndex(0, -1, 0), -1);
 });
 
 test("the shelf scroll target keeps the pulled-out book centered when the row overflows", () => {
@@ -144,6 +160,15 @@ test("open-book previews pick a short excerpt and readable metadata", () => {
   };
   assert.match(bookBlurb(imageOnly), /^一本 EPUB 藏书，共 1 页/);
   assert.equal(bookPreviewMeta(imageOnly), "EPUB · 1 页");
+
+  const comic = {
+    ...imageOnly,
+    format: "cbz",
+    faceCount: 6,
+    pages: Array.from({ length: 6 }, () => imageOnly.pages[0]),
+  };
+  assert.match(bookBlurb(comic), /^一本 CBZ 藏书，共 6 页/);
+  assert.equal(bookPreviewMeta(comic), "CBZ · 6 页");
 });
 
 test("reading progress and format labels are normalized for display", () => {

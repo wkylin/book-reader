@@ -103,6 +103,27 @@ test("an empty database remains empty without reading localStorage", async () =>
   });
 });
 
+test("preserves precise reading locations, annotation records and per-book settings", async () => {
+  const upgraded = {
+    ...currentBook,
+    lastLocation: { index: 0, offset: 2 },
+    toc: [{ label: "Chapter", pageIndex: 0, location: { index: 0, offset: 0 }, depth: 1 }],
+    annotations: [{
+      id: "excerpt-1", kind: "excerpt", color: "gold", location: { index: 0, offset: 1 },
+      endOffset: 4, quote: "ell", createdAt: 123, updatedAt: 124,
+    }],
+    readingSettings: { theme: "day", fontSize: 20 },
+  };
+  await withStorage(async (storage) => {
+    assert.deepEqual(await loadLibrary(), [upgraded]);
+    const saving = saveLibrary([upgraded]);
+    const write = await storage.writeReady;
+    write.commit();
+    await saving;
+    assert.deepEqual(storage.records.get(upgraded.id), upgraded);
+  }, [upgraded]);
+});
+
 test("saves a current snapshot only after its transaction commits", async () => {
   const replacement = { ...currentBook, id: "epub-2" };
   await withStorage(async (storage) => {

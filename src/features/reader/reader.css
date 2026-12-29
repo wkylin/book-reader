@@ -23,6 +23,36 @@
 }
 .reader-transition-book img { width: 100%; height: 100%; object-fit: cover; }
 
+.reader-book-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--reader-border, #778071) transparent;
+}
+
+.reader-book-scroll-content {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-block: 16px 8px;
+}
+
+.reader-book-scroll-content > .reading-book {
+  flex: none;
+}
+
+.reader-book-viewport[data-reader-pan="true"] [class*="flipHost--"] {
+  touch-action: pan-x pan-y;
+}
+
+.reader-book-loading {
+  color: var(--reader-muted, #9aab9e);
+  font: 13px/1.5 system-ui, sans-serif;
+}
+
 .book-image-page {
   box-sizing: border-box;
   width: 100%;
@@ -45,22 +75,73 @@
 .book-text-page {
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
-  overflow: hidden;
-  padding: 28px 24px;
-  color: #2b2218;
-  text-align: left;
+  color: inherit;
+  overflow-wrap: anywhere;
 }
 
 .book-text-page h3 {
-  margin: 0 0 12px;
-  font-size: 18px;
-  line-height: 1.3;
+  margin: 0 0 .9em;
+  font-size: 1.32em;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
-.book-text-page p {
-  margin: 0;
+.reading-book .book-text-page p {
+  margin: 0 0 var(--reader-paragraph-spacing, 12px);
   white-space: pre-wrap;
-  font-size: 14px;
-  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.reading-book .book-text-page p:last-child { margin-bottom: 0; }
+.book-text-body:empty { display: none; }
+.book-paragraph-break { display: none; }
+
+.book-text-body {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.book-text-body ::selection {
+  color: inherit;
+  background: #d5c6909c;
+}
+
+.book-text-body mark {
+  color: inherit;
+  background: transparent;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.book-text-body mark[data-reader-highlight="gold"] { background: #d7b64b63; }
+.book-text-body mark[data-reader-highlight="moss"] { background: #87b18563; }
+.book-text-body mark[data-reader-highlight="rose"] { background: #d98e9664; }
+.book-text-body mark[data-reader-note] {
+  text-decoration: underline dotted #b7a05c;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.book-text-body mark[data-reader-note="moss"] { text-decoration-color: #82a883; }
+.book-text-body mark[data-reader-note="rose"] { text-decoration-color: #cb8a91; }
+
+.reading-book [class*="navigation--"] {
+  --book-chrome-ink: var(--reader-text, #334c3b);
+  color: var(--reader-text, #334c3b);
+  background: var(--reader-panel, #f2f0e8);
+  border-color: var(--reader-border, #b8c1b5);
+}
+
+.reading-book [class*="navigation--"] [class*="navPage--"],
+.reading-book [class*="navigation--"] [class*="navTotal--"] {
+  color: var(--reader-text, #334c3b);
+}
+
+/* These preferences live in the saved reading settings. Keep the book
+   component's page counter, previous/next and close control. */
+.reading-book [class*="navigation--"] button[title^="切换为"],
+.reading-book [class*="navigation--"] button[title="开启音效"],
+.reading-book [class*="navigation--"] button[title="关闭音效"] {
+  display: none;
 }

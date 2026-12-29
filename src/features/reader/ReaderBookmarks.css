@@ -1,0 +1,144 @@
+.reader-bookmarks {
+  display: grid;
+  gap: 14px;
+  padding: 3px 0 16px;
+}
+.reader-annotation-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px;
+  border: 1px solid var(--reader-border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--reader-paper) 8%, var(--reader-panel));
+}
+.reader-annotation-current-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--reader-accent);
+  border: 1px solid var(--reader-border);
+  border-radius: 4px;
+}
+.reader-annotation-current-info { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.reader-annotation-current-info > span { color: var(--reader-muted); font-size: 11px; }
+.reader-annotation-current-info > strong { font-size: 14px; font-weight: 600; }
+.reader-ribbon-action {
+  display: flex; flex: none; align-items: center; gap: 5px;
+  padding: 8px 10px; border: 1px solid var(--reader-accent); border-radius: 5px;
+  color: var(--reader-accent); font-size: 12px; white-space: nowrap;
+}
+.reader-ribbon-action.is-saved {
+  color: var(--reader-panel);
+  background: var(--reader-accent);
+}
+.reader-annotation-tabs {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--reader-border);
+}
+.reader-annotation-tabs button {
+  position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 4px; min-height: 43px; padding: 7px 3px 11px;
+  color: var(--reader-muted); font-size: 12px; white-space: nowrap;
+}
+.reader-annotation-tabs button[aria-selected="true"] { color: var(--reader-accent); font-weight: 650; }
+.reader-annotation-tabs button[aria-selected="true"]::after {
+  content: ""; position: absolute; bottom: -1px; inset-inline: 6px; height: 2px;
+  background: var(--reader-accent);
+}
+.reader-annotation-tabs small { font-size: 10px; opacity: .78; }
+.reader-annotation-tools { display: flex; gap: 8px; }
+.reader-annotation-search {
+  display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px;
+  border: 1px solid var(--reader-border); border-radius: 5px; padding: 7px 9px; color: var(--reader-muted);
+}
+.reader-annotation-search input { width: 100%; min-width: 0; color: var(--reader-text); font-size: 13px; outline: none; }
+.reader-annotation-tools select {
+  color: var(--reader-text); max-width: 95px; font-size: 12px;
+  border: 1px solid var(--reader-border); border-radius: 5px; padding: 6px;
+  background: var(--reader-panel);
+}
+.reader-annotation-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.reader-annotation-filters button, .reader-annotation-tag {
+  border: 1px solid var(--reader-border); border-radius: 4px; font-size: 11px; color: var(--reader-muted); padding: 4px 7px;
+}
+.reader-annotation-filters button[aria-pressed="true"] { border-color: var(--reader-accent); color: var(--reader-accent); }
+.reader-annotation-tag { justify-self: start; padding: 2px 5px; overflow-wrap: anywhere; }
+.reader-new-note {
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px;
+  border: 1px dashed var(--reader-border); border-radius: 5px; color: var(--reader-accent); font-size: 13px;
+}
+.reader-new-note:hover { border-color: var(--reader-accent); }
+.reader-annotation-list { display: grid; gap: 9px; }
+.reader-annotation-empty {
+  display: grid; justify-items: center; align-content: center; gap: 10px;
+  min-height: 190px; padding: 18px 20px; color: var(--reader-muted); text-align: center;
+}
+.reader-annotation-empty > svg { color: var(--reader-accent); }
+.reader-annotation-empty strong { font-weight: 550; font-size: 14px; color: var(--reader-text); }
+.reader-annotation-empty p { font-size: 12px; line-height: 1.65; }
+.reader-annotation-card {
+  --annotation-mark: #c5a45e;
+  display: flex; align-items: stretch; gap: 4px;
+  border: 1px solid var(--reader-border); border-left: 3px solid var(--annotation-mark);
+  border-radius: 5px; background: color-mix(in srgb, var(--reader-paper) 3%, var(--reader-panel));
+  min-width: 0;
+}
+.reader-annotation-card[data-color="moss"] { --annotation-mark: #7fa278; }
+.reader-annotation-card[data-color="rose"] { --annotation-mark: #bc7773; }
+.reader-annotation-card.is-current { border-color: var(--reader-accent); border-left-color: var(--annotation-mark); }
+.reader-annotation-jump {
+  display: flex; text-align: left; align-items: flex-start; gap: 10px; min-width: 0; flex: 1;
+  padding: 11px 4px 11px 10px; color: var(--reader-text);
+}
+.reader-annotation-jump:hover .reader-annotation-card-title { color: var(--reader-accent); }
+.reader-annotation-preview {
+  flex: 0 0 46px; width: 46px; height: 62px; overflow: hidden; position: relative;
+  border-radius: 2px; border: 1px solid var(--reader-border); background: var(--reader-paper); color: var(--reader-paper-text);
+  font-size: 6px; line-height: 1.3;
+}
+.reader-annotation-preview img { width: 100%; height: 100%; object-fit: contain; }
+.reader-annotation-card-content { min-width: 0; display: grid; gap: 5px; }
+.reader-annotation-card-title { font-family: "Songti SC", "STSong", Georgia, serif; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.reader-annotation-card-meta { font-size: 11px; color: var(--reader-muted); line-height: 1.4; }
+.reader-annotation-quote, .reader-annotation-note {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden; overflow-wrap: anywhere; font-size: 12px; line-height: 1.55;
+}
+.reader-annotation-quote { color: var(--reader-muted); }
+.reader-annotation-card-actions { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 2px; padding: 6px; }
+.reader-annotation-card-actions button {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 4px; color: var(--reader-muted);
+}
+.reader-annotation-card-actions button:hover { color: var(--reader-accent); background: color-mix(in srgb, var(--reader-accent) 10%, transparent); }
+
+.reader-annotation-editor { display: grid; gap: 11px; padding: 12px; border: 1px solid var(--reader-accent); border-radius: 6px; }
+.reader-annotation-editor-heading { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+.reader-annotation-editor-heading strong { font-size: 14px; }
+.reader-annotation-editor-heading span { font-size: 11px; color: var(--reader-muted); }
+.reader-annotation-editor blockquote { max-height: 116px; overflow: auto; color: var(--reader-muted); border-left: 2px solid var(--reader-accent); padding-left: 9px; font-size: 13px; line-height: 1.65; }
+.reader-annotation-editor label { display: grid; gap: 6px; font-size: 12px; color: var(--reader-muted); }
+.reader-annotation-editor input, .reader-annotation-editor textarea {
+  width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--reader-border); border-radius: 4px;
+  color: var(--reader-text); background: transparent; font: inherit; font-size: 13px; resize: vertical;
+}
+.reader-annotation-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.reader-annotation-colors button {
+  --annotation-mark: #c5a45e; display: flex; align-items: center; gap: 5px; padding: 5px 7px;
+  color: var(--reader-muted); border: 1px solid transparent; border-radius: 4px; font-size: 12px;
+}
+.reader-annotation-colors button[data-color="moss"] { --annotation-mark: #7fa278; }
+.reader-annotation-colors button[data-color="rose"] { --annotation-mark: #bc7773; }
+.reader-annotation-colors button > span { width: 11px; height: 11px; border-radius: 50%; background: var(--annotation-mark); }
+.reader-annotation-colors button[aria-pressed="true"] { border-color: var(--annotation-mark); color: var(--reader-text); }
+.reader-annotation-editor-actions { display: flex; justify-content: flex-end; gap: 7px; }
+.reader-annotation-editor-actions button { padding: 7px 14px; border: 1px solid var(--reader-border); border-radius: 4px; font-size: 12px; }
+.reader-annotation-editor-actions button[type="submit"] { background: var(--reader-accent); border-color: var(--reader-accent); color: var(--reader-panel); }
+.reader-annotation-editor-actions button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 520px) {
+  .reader-annotation-card-actions button { width: 36px; height: 36px; }
+  .reader-annotation-tabs button { min-height: 46px; }
+  .reader-ribbon-action { min-height: 40px; }
+}

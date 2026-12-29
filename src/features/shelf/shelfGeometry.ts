@@ -108,6 +108,14 @@ export function shelfScrollTarget(
   return Math.round(clamp(activeCenter - Math.max(0, viewportWidth) / 2, 0, maxScroll));
 }
 
+/** Select the nearest drag detent, with a small dead band between adjacent books. */
+export function shelfDragIndex(position: number, selectedIndex: number, bookCount: number): number {
+  if (bookCount <= 0) return -1;
+  const distance = position - selectedIndex;
+  const steps = Math.sign(distance) * Math.floor(Math.abs(distance) + 0.42);
+  return clamp(selectedIndex + steps, 0, bookCount - 1);
+}
+
 export function readingPercent(progress: number): number {
   if (!Number.isFinite(progress)) return 0;
   return Math.round(clamp(progress, 0, 1) * 100);

@@ -1,6 +1,7 @@
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
-import type { ParsedBook } from "../domain/book";
+import type { ParsedBook, TocEntry } from "../domain/book";
 import { makeCover, titleFromFilename } from "./text";
 
 // Let Vite serve/bundle the worker as a real module worker. Using a plain `?url`
@@ -8,9 +9,52 @@ import { makeCover, titleFromFilename } from "./text";
 // injects the HMR client into the worker and can break the fake-worker fallback.
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
+type PdfOutlineNode = Awaited<ReturnType<PDFDocumentProxy["getOutline"]>>[number];
+
+/** Resolve local PDF bookmarks, retaining the physical page and outline depth. */
+export async function readPdfOutline(pdf: PDFDocumentProxy): Promise<TocEntry[]> {
+  const outline = await pdf.getOutline().catch(() => null);
+  const toc: TocEntry[] = [];
+  const walk = async (items: PdfOutlineNode[], depth: number) => {
+    for (const item of items) {
+      try {
+        const destination = typeof item.dest === "string" ? await pdf.getDestination(item.dest) : item.dest;
+        const reference = destination?.[0];
+        const index = typeof reference === "number"
+          ? reference
+          : reference && typeof reference === "object" && "num" in reference
+            ? await pdf.getPageIndex(reference)
+            : -1;
+        if (Number.isInteger(index) && index >= 0 && index < pdf.numPages) {
+          toc.push({
+            label: item.title.trim() || `第 ${index + 1} 页`,
+            pageIndex: Math.floor(index / 2),
+            location: { index, offset: 0 },
+            depth,
+          });
+        }
+      } catch {
+        // A broken or external bookmark should not prevent importing the document.
+      }
+      await walk(item.items ?? [], depth + 1);
+    }
+  };
+  await walk(outline ?? [], 0);
+  return toc;
+}
+
+export function pdfPageEntries(pageCount: number): TocEntry[] {
+  return Array.from({ length: pageCount }, (_, index) => ({
+    label: `第 ${index + 1} 页`,
+    pageIndex: Math.floor(index / 2),
+    location: { index, offset: 0 },
+  }));
+}
+
 export async function parsePdf(file: File): Promise<ParsedBook> {
   const data = new Uint8Array(await file.arrayBuffer());
-  const pdf = await getDocument({ data }).promise;
+  const task = getDocument({ data });
+  const pdf = await task.promise;
   try {
     if (pdf.numPages < 1) {
       throw new Error("This PDF does not contain any pages.");
@@ -20,21 +64,20 @@ export async function parsePdf(file: File): Promise<ParsedBook> {
     const info = metadata?.info as { Title?: string } | undefined;
     const title = info?.Title?.trim() || titleFromFilename(file.name);
     const cover = await renderCover(pdf).catch(() => makeCover(title, "PDF"));
+    const outline = await readPdfOutline(pdf);
 
     return {
       title,
       cover,
       pages: [],
-      toc: Array.from({ length: pdf.numPages }, (_, index) => ({
-        label: `Page ${index + 1}`,
-        pageIndex: Math.floor(index / 2),
-      })),
+      toc: outline.length ? outline : pdfPageEntries(pdf.numPages),
       format: "pdf",
       pdfBlob: file,
       faceCount: pdf.numPages,
     };
   } finally {
-    await pdf.cleanup();
+    await pdf.cleanup().catch(() => {});
+    await task.destroy().catch(() => {});
   }
 }
 

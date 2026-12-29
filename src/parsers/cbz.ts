@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import type { ParsedBook, ReaderPage } from "../domain/book";
+import type { ParsedBook, ReaderPage, TocEntry } from "../domain/book";
 import { blobToDataUrl, makeCover, titleFromFilename } from "./text";
 
 const IMAGE_TYPES: Record<string, string> = {
@@ -42,11 +42,33 @@ export async function parseCbz(file: File): Promise<ParsedBook> {
 
   const title = titleFromFilename(file.name);
   const cover = pages[0]?.kind === "image" ? pages[0].src : makeCover(title, "CBZ");
+  // A CBZ may contain one folder per chapter. Keep those meaningful section
+  // boundaries; otherwise provide physical image-page navigation.
+  const toc: TocEntry[] = [];
+  let folder = "";
+  for (let index = 0; index < names.length; index += 1) {
+    const nextFolder = names[index].split("/").slice(0, -1).join("/");
+    if (nextFolder && (index === 0 || nextFolder !== folder)) {
+      toc.push({
+        label: nextFolder.split("/").at(-1) || `第 ${index + 1} 页`,
+        pageIndex: Math.floor(index / 2),
+        location: { index, offset: 0 },
+        depth: 0,
+      });
+    }
+    folder = nextFolder;
+  }
+  if (toc.length <= 1) {
+    toc.length = 0;
+    for (let index = 0; index < pages.length; index += 1) {
+      toc.push({ label: `第 ${index + 1} 页`, pageIndex: Math.floor(index / 2), location: { index, offset: 0 } });
+    }
+  }
   return {
     title,
     cover,
     pages,
-    toc: pages.map((_, index) => ({ label: `Page ${index + 1}`, pageIndex: index })),
+    toc,
     format: "cbz",
     faceCount: pages.length,
   };

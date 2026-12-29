@@ -43,6 +43,79 @@ export function extendCoverArtworkToBookJoint(): Plugin {
   }
 }
 
+// The library's public navigation works in pairs of original faces. The reader
+// also needs individual faces and the library's pagination offsets so a saved
+// text position survives reflow, and a PDF can reopen at an exact single page.
+export function extendInteractiveBookReadingLocations(): Plugin {
+  const adaptations: [string, string][] = [
+    [
+      'onPageChange:ut,enableKeyboard',
+      'onPageChange:ut,qiyuePosition,qiyueOnPositionChange,qiyueReducedMotion,qiyueSourceCount,enableKeyboard',
+    ],
+    [
+      'e}(),nn=Number.isFinite(ge)',
+      'e}()||!!qiyueReducedMotion,nn=Number.isFinite(ge)',
+    ],
+    [
+      'background:e.backBackground??e.background}]),[ki,yi,de])',
+      'background:e.backBackground??e.background}]).slice(0,qiyueSourceCount??Infinity),[ki,yi,de,qiyueSourceCount])',
+    ],
+    [
+      'Aa=e=>{Cr||Mr||Or.current?.goTo(Xi+2*Math.max(0,Math.floor(e)))};(0,q.useImperativeHandle)(ct,()=>({nextPage:_a,prevPage:Ca,flipTo:Aa}));',
+      `Aa=e=>{Cr||Mr||Or.current?.goTo(Xi+2*Math.max(0,Math.floor(e)))};
+const qiyueResolveFace=position=>{
+  if(!position)return 0;
+  let match=0;
+  for(let face=0;face<Ri.length;face++){
+    const part=Ri[face];
+    if(part.sourceIndex>position.index||part.sourceIndex===position.index&&(part.start??0)>position.offset)break;
+    match=face;
+  }
+  return match;
+};
+const qiyueReportPosition=face=>{
+  if(!qiyueOnPositionChange||!Ri[face])return;
+  const preferred=qiyuePosition&&qiyueResolveFace(qiyuePosition);
+  qiyueOnPositionChange(qiyuePosition&&preferred>=face&&preferred<face+(Xr?1:2)
+    ?qiyuePosition:{index:Ri[face].sourceIndex,offset:Ri[face].start??0},face+(Xr?1:2)>=Ri.length);
+};
+(0,q.useImperativeHandle)(ct,()=>({nextPage:_a,prevPage:Ca,flipTo:Aa,flipToSource:position=>{
+  if(Cr||Mr||!Bi||!Or.current)return false;
+  const target=Xi+qiyueResolveFace(position),current=Or.current.getPage();
+  if(target>=current&&target<current+(Xr?1:2)){qiyueOnPositionChange?.(position,current-Xi+(Xr?1:2)>=Ri.length);return true}
+  Or.current.goTo(target,Math.abs(target-current)<=(Xr?1:2));
+  return true;
+}}));`,
+    ],
+    [
+      'void 0!==lo?Math.min(Xi+2*lo,na):Math.min(so||Ki,na)',
+      'qiyuePosition?Math.min(Xi+qiyueResolveFace(qiyuePosition),na):void 0!==lo?Math.min(Xi+2*lo,na):Math.min(so||Ki,na)',
+    ],
+    [
+      'e>=Xi&&e<Qi&&n!==$r.current&&($r.current=n,ut?.(n))',
+      'e>=Xi&&e<Qi&&(qiyueReportPosition(t),n!==$r.current&&($r.current=n,ut?.(n)))',
+    ],
+    [
+      `button, a, input, textarea, select, [contenteditable="true"]')||"touch"!==e.pointerType&&this.scrollableTarget(e.target)`,
+      `button, a, input, textarea, select, [contenteditable="true"], [data-reader-selectable], [data-reader-pan="true"]')||"touch"!==e.pointerType&&this.scrollableTarget(e.target)`,
+    ],
+  ]
+  return {
+    name: 'extend-interactive-book-reading-locations',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/\/@w\.ui\/wui-react\/dist\/esm\/media\.js(?:\?|$)/.test(id)) return null
+      for (const [original, replacement] of adaptations) {
+        if (!code.includes(original)) {
+          this.error('InteractiveBook reading location handling changed; update the reader adapter.')
+        }
+        code = code.replace(original, replacement)
+      }
+      return code
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // Relative asset URLs keep the build working on GitHub Pages project sites
@@ -52,8 +125,8 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
   },
-  plugins: [extendInteractiveBookInitialAngles(), extendCoverArtworkToBookJoint(), react(), tailwindcss()],
-  optimizeDeps: { rolldownOptions: { plugins: [extendInteractiveBookInitialAngles(), extendCoverArtworkToBookJoint()] } },
+  plugins: [extendInteractiveBookInitialAngles(), extendCoverArtworkToBookJoint(), extendInteractiveBookReadingLocations(), react(), tailwindcss()],
+  optimizeDeps: { rolldownOptions: { plugins: [extendInteractiveBookInitialAngles(), extendCoverArtworkToBookJoint(), extendInteractiveBookReadingLocations()] } },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

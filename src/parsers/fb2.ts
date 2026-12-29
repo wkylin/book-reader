@@ -1,4 +1,4 @@
-import type { ParsedBook, ReaderPage } from "../domain/book";
+import type { ParsedBook, ReaderPage, TocEntry } from "../domain/book";
 import { blobToDataUrl, makeCover, paginateText, titleFromFilename } from "./text";
 
 function decodeFb2(buffer: ArrayBuffer): string {
@@ -60,7 +60,7 @@ export async function parseFb2(file: File): Promise<ParsedBook> {
     : makeCover(title, "FB2");
 
   const pages: ReaderPage[] = [];
-  const toc: { label: string; pageIndex: number }[] = [];
+  const toc: TocEntry[] = [];
   const bodies = childElements(root, "body");
 
   for (const body of bodies) {
@@ -85,52 +85,45 @@ function appendImage(node: Element, pages: ReaderPage[], binaries: Map<string, {
 function collectFb2Content(
   node: Element,
   pages: ReaderPage[],
-  toc: { label: string; pageIndex: number }[],
+  toc: TocEntry[],
   binaries: Map<string, { type: string; data: string }>,
+  depth = 0,
 ) {
-  const sections = childElements(node, "section");
-  if (sections.length > 0) {
-    for (const section of sections) {
-      const heading = childElements(section, "title")
-        .map((title) => title.textContent?.replace(/\s+/g, " ").trim() ?? "")
-        .find(Boolean);
-      if (heading) toc.push({ label: heading, pageIndex: pages.length });
-
-      const paragraphs: string[] = [];
-      for (const child of [...section.children]) {
-        const name = localName(child);
-        if (name === "title" || name === "section") continue;
-        if (name === "image") {
-          if (paragraphs.length > 0) {
-            pages.push(...paginateText(paragraphs.join("\n\n"), heading));
-            paragraphs.length = 0;
-          }
-          appendImage(child, pages, binaries);
-          continue;
-        }
-        const text = child.textContent?.trim();
-        if (text) paragraphs.push(text);
-      }
-      if (paragraphs.length > 0 || heading) {
-        pages.push(...paginateText(paragraphs.join("\n\n"), heading));
-      }
-      if (childElements(section, "section").length > 0) {
-        collectFb2Content(section, pages, toc, binaries);
-      }
-    }
-    return;
-  }
-
+  const section = localName(node) === "section";
+  let heading = section ? childElements(node, "title")
+    .map((title) => title.textContent?.replace(/\s+/g, " ").trim() ?? "")
+    .find(Boolean) : undefined;
+  if (heading) toc.push({
+    label: heading,
+    pageIndex: pages.length,
+    location: { index: pages.length, offset: 0 },
+    depth,
+  });
+  const childDepth = heading ? depth + 1 : depth;
+  const paragraphs: string[] = [];
+  const flush = () => {
+    if (paragraphs.length || heading) pages.push(...paginateText(paragraphs.join("\n\n"), heading));
+    paragraphs.length = 0;
+    heading = undefined;
+  };
   for (const child of [...node.children]) {
     const name = localName(child);
-    if (name === "image") appendImage(child, pages, binaries);
-    else if (name === "p" || name === "v" || name === "title" || name === "subtitle") {
+    if (section && name === "title") continue;
+    if (name === "image") {
+      flush();
+      appendImage(child, pages, binaries);
+    } else if (name === "section") {
+      flush();
+      collectFb2Content(child, pages, toc, binaries, childDepth);
+    } else if (name === "p" || name === "v" || name === "title" || name === "subtitle") {
       const text = child.textContent?.trim();
-      if (text) pages.push(...paginateText(text));
+      if (text) paragraphs.push(text);
     } else {
-      collectFb2Content(child, pages, toc, binaries);
+      flush();
+      collectFb2Content(child, pages, toc, binaries, childDepth);
     }
   }
+  flush();
 }
 
 function base64ToBlob(data: string, type: string): Blob {

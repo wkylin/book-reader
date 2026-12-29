@@ -1,4 +1,4 @@
-import { readingLeafCount, type BookMeta } from "../../domain/book.ts";
+import { locationCount, type BookMeta } from "../../domain/book.ts";
 import { formatLabel, readingPercent } from "./shelfGeometry.ts";
 
 const MAX_BLURB_LENGTH = 78;
@@ -13,11 +13,11 @@ export function bookBlurb(book: BookMeta): string {
       ? `${text.slice(0, MAX_BLURB_LENGTH).trimEnd()}…`
       : text;
   }
-  return `一本 ${formatLabel(book.format)} 藏书，共 ${readingLeafCount(book)} 页，点击“阅读”打开全书。`;
+  return `一本 ${formatLabel(book.format)} 藏书，共 ${locationCount(book)} 页，点击“阅读”打开全书。`;
 }
 
 export function bookPreviewMeta(book: BookMeta): string {
-  const parts = [formatLabel(book.format), `${readingLeafCount(book)} 页`];
+  const parts = [formatLabel(book.format), `${locationCount(book)} 页`];
   const percent = readingPercent(book.progress);
   if (percent > 0) parts.push(`${percent}%`);
   return parts.join(" · ");

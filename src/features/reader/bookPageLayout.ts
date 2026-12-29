@@ -17,3 +17,20 @@ export function fitBookPage(containerWidth: number, containerHeight: number, asp
   const width = Math.min(maxWidth, Math.round(maxHeight * aspect));
   return { width, height: Math.round(width / aspect) };
 }
+
+/** Reader fit and zoom retain the page aspect while allowing oversized media to scroll. */
+export function fitReadingPage(
+  containerWidth: number,
+  containerHeight: number,
+  aspect: number,
+  spread: 1 | 2,
+  fit: "page" | "width",
+  zoom = 1,
+) {
+  if (containerWidth <= 0 || containerHeight <= 0) return null;
+  const maxHeight = Math.max(220, containerHeight - 160);
+  const availableWidth = Math.max(120, Math.floor((containerWidth - (spread === 2 ? 96 : 40)) / spread));
+  const fitWidth = fit === "width" ? availableWidth : Math.min(availableWidth, Math.round(maxHeight * aspect));
+  const width = Math.max(1, Math.round(fitWidth * zoom));
+  return { width, height: Math.round(width / aspect) };
+}
