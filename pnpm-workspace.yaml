@@ -1,2 +1,5 @@
+allowBuilds:
+  core-js: false
+  es5-ext: false
 minimumReleaseAgeExclude:
   - '@w.ui/wui-react@7.1.0'

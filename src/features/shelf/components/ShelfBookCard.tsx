@@ -1,29 +1,139 @@
-import React, { useRef } from "react";
-import { Trash2 } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { ArrowRight, Trash2 } from "lucide-react";
 import type { BookMeta } from "@/domain/book";
-import { ShelfBookPreview } from "@/features/shelf/components/ShelfBookPreview";
 import type { BookTransitionOrigin } from "@/app/bookTransition";
+import { useCoverPalette } from "@/features/shelf/coverPalette";
+import { bookBlurb, bookPreviewMeta } from "@/features/shelf/bookPreview";
+import { formatLabel, shelfBookShape } from "@/features/shelf/shelfGeometry";
+import "@/features/shelf/components/ShelfBookCard.css";
 
-export const ShelfBookCard: React.FC<{
+interface ShelfBookCardProps {
   book: BookMeta;
-  onOpen: (origin: BookTransitionOrigin | null) => void;
+  active: boolean;
+  previewOpen: boolean;
+  onSelect: () => void;
+  onPreview: () => void;
+  onRead: (origin: BookTransitionOrigin | null) => void;
   onRemove: () => void;
-}> = ({ book, onOpen, onRemove }) => {
-  const volumeRef = useRef<HTMLDivElement>(null);
-  const openFromShelf = () => {
-    const rect = volumeRef.current?.getBoundingClientRect();
-    onOpen(rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null);
+}
+
+export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
+  book,
+  active,
+  previewOpen,
+  onSelect,
+  onPreview,
+  onRead,
+  onRemove,
+}) => {
+  const spreadRef = useRef<HTMLDivElement>(null);
+  const [coverFailed, setCoverFailed] = useState(false);
+  const palette = useCoverPalette(book);
+  const shape = useMemo(() => shelfBookShape(book), [book]);
+  const showCover = Boolean(book.cover) && !coverFailed;
+  const format = formatLabel(book.format);
+  const isPreview = active && previewOpen;
+
+  const handleTrigger = () => {
+    if (active) onPreview();
+    else onSelect();
   };
+
+  const openFromSpread = () => {
+    const rect = spreadRef.current?.getBoundingClientRect();
+    onRead(rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null);
+  };
+
+  const style = {
+    "--spine-scale": shape.spineScale,
+    "--book-height": active ? "1" : String(shape.heightScale),
+    "--spine-base": palette.base,
+    "--spine-highlight": palette.highlight,
+    "--spine-shadow": palette.shadow,
+    "--spine-accent": palette.accent,
+    "--spine-ink": palette.ink,
+  } as React.CSSProperties;
+
   return (
-    <article
-      className="library-book"
+    <div
+      className={`shelf-book${active ? " is-active" : ""}${isPreview ? " is-preview" : ""}${book.progress > 0 ? " has-progress" : ""}`}
       role="listitem"
+      data-book-id={book.id}
+      style={style}
     >
-      <div ref={volumeRef} className="library-book-volume">
-        <ShelfBookPreview book={book} onOpen={openFromShelf} />
-        <button type="button" className="library-book-open" onClick={openFromShelf} aria-label={`打开 ${book.title}`} />
-        <button type="button" onClick={onRemove} className="library-book-remove" aria-label={`从书架移除 ${book.title}`} title="从书架移除"><Trash2 size={14} aria-hidden="true" /></button>
+      <button
+        type="button"
+        className="shelf-book-trigger"
+        onClick={handleTrigger}
+        aria-label={active ? `打开 ${book.title}` : `查看 ${book.title}`}
+        aria-hidden={isPreview || undefined}
+        tabIndex={isPreview ? -1 : 0}
+        title={active ? `打开《${book.title}》预览` : `抽出《${book.title}》看看`}
+      >
+        <span className="shelf-book-spine" aria-hidden="true">
+          <span className="shelf-book-spine-title">{book.title}</span>
+          <span className="shelf-book-spine-foot">{format}</span>
+        </span>
+        <span className="shelf-book-cover" aria-hidden="true">
+          {showCover ? (
+            <img
+              className="shelf-book-cover-art"
+              src={book.cover}
+              alt=""
+              draggable={false}
+              onError={() => setCoverFailed(true)}
+            />
+          ) : (
+            <span className="shelf-book-cover-fallback">
+              <strong>{book.title}</strong>
+              <small>{format} · 栖页藏书</small>
+            </span>
+          )}
+        </span>
+      </button>
+      <div
+        ref={spreadRef}
+        className="shelf-book-spread"
+        role="group"
+        aria-label={`《${book.title}》预览`}
+        aria-hidden={!isPreview}
+      >
+        <div className="shelf-preview-cover">
+          {showCover ? (
+            <img src={book.cover} alt="" draggable={false} onError={() => setCoverFailed(true)} />
+          ) : (
+            <span className="shelf-preview-cover-fallback">
+              <strong>{book.title}</strong>
+              <small>{format} · 栖页藏书</small>
+            </span>
+          )}
+        </div>
+        <div className="shelf-preview-page">
+          <div className="shelf-preview-copy">
+            <p className="shelf-preview-meta">{bookPreviewMeta(book)}</p>
+            <h3 className="shelf-preview-title">{book.title}</h3>
+            <p className="shelf-preview-blurb">{bookBlurb(book)}</p>
+          </div>
+          <button
+            type="button"
+            className="shelf-preview-read"
+            onClick={openFromSpread}
+            tabIndex={isPreview ? 0 : -1}
+          >
+            <span>阅读全书</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </article>
+      <button
+        type="button"
+        className="shelf-book-remove"
+        onClick={onRemove}
+        aria-label={`从书架移除 ${book.title}`}
+        title="从书架移除"
+      >
+        <Trash2 size={13} aria-hidden="true" />
+      </button>
+    </div>
   );
 };

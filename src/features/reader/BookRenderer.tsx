@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { InteractiveBook } from "@w.ui/wui-react/media";
-import type { BookPage } from "@w.ui/wui-react/media";
+import type { BookPage, InteractiveBookHandle } from "@w.ui/wui-react/media";
 import "@/features/reader/reader.css";
 import { imagePageUrls, isImageBook, type BookMeta, type ReaderPage } from "@/domain/book";
 import { DEFAULT_BOOK_ASPECT, fitBookPage, pageAspectFromImage } from "@/features/reader/bookPageLayout";
+import { useReaderStore } from "@/store/readerStore";
+import { renderPdfCover } from "@/parsers/pdf";
 
 function useObjectUrl(blob?: Blob) {
   const [resource, setResource] = useState<{ blob: Blob; url: string }>();
@@ -68,7 +70,45 @@ function usePdfPageAspect(cover: string | null) {
     return () => { image.onload = null; image.onerror = null; };
   }, [cover]);
   if (!cover) return DEFAULT_BOOK_ASPECT;
-  return loaded?.cover === cover ? loaded.aspect : null;
+  if (loaded?.cover === cover) return loaded.aspect;
+  // Keep the existing aspect while a replacement cover (e.g. the on-open PDF
+  // cover upgrade) decodes, so the interactive book is never unmounted mid-read.
+  return loaded?.aspect ?? null;
+}
+
+/**
+ * Older imports stored a small PDF cover (rendered at 0.6x). The reader's 3D
+ * hardcover stretches that image to the on-screen page size, so swap in a
+ * sharper render on demand for those books.
+ */
+function useReaderCover(book: BookMeta) {
+  const [upgraded, setUpgraded] = useState<{ source: string; value: string } | null>(null);
+  const updateBookCover = useReaderStore((state) => state.updateBookCover);
+  useEffect(() => {
+    if (book.format !== "pdf" || !book.pdfBlob) return;
+    const pdfBlob = book.pdfBlob;
+    let cancelled = false;
+    const image = new Image();
+    image.onload = async () => {
+      if (cancelled || image.naturalWidth >= 800) return;
+      try {
+        const next = await renderPdfCover(pdfBlob);
+        if (!cancelled) {
+          setUpgraded({ source: book.cover, value: next });
+          updateBookCover(book.id, next);
+        }
+      } catch (error) {
+        console.warn("Failed to prepare a sharper PDF cover", error);
+      }
+    };
+    image.src = book.cover;
+    return () => {
+      cancelled = true;
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [book.cover, book.format, book.id, book.pdfBlob, updateBookCover]);
+  return upgraded?.source === book.cover ? upgraded.value : book.cover;
 }
 
 export const BookRenderer: React.FC<{
@@ -76,19 +116,25 @@ export const BookRenderer: React.FC<{
   pageIndex: number;
   onPageChange: (p: number) => void;
   onReady: () => void;
-}> = ({ book, pageIndex, onPageChange, onReady }) => {
+  flipRequest?: { page: number; nonce: number } | null;
+}> = ({ book, pageIndex, onPageChange, onReady, flipRequest = null }) => {
   const { ref, size } = useElementSize<HTMLDivElement>();
+  const bookRef = useRef<InteractiveBookHandle>(null);
+  const [initialPage] = useState(pageIndex);
+  const appliedFlipRef = useRef(0);
+  const [interactiveReady, setInteractiveReady] = useState(false);
   const pdfUrl = useObjectUrl(book.pdfBlob);
   const pageAspect = usePdfPageAspect(book.format === "pdf" ? book.cover : null);
+  const readerCover = useReaderCover(book);
   const pageImages = useMemo(() => (
     isImageBook({ pages: book.pages, pdfBlob: book.pdfBlob }) ? imagePageUrls(book.pages) : undefined
   ), [book.pages, book.pdfBlob]);
   const bookPages = useMemo(() => toBookPages(book.pages), [book.pages]);
   const design = useMemo(() => ({
-    frontCover: { image: book.cover, title: "", imagePosition: "center" },
+    frontCover: { image: readerCover, title: "" },
     spine: { title: book.title, jointArtwork: true },
     paper: book.format === "pdf" ? { mediaLayout: "full" as const, mediaFit: "contain" as const } : undefined,
-  }), [book.cover, book.title, book.format]);
+  }), [readerCover, book.title, book.format]);
   const pageSize = pageAspect === null ? null : fitBookPage(size.width, size.height, pageAspect);
 
   useEffect(() => {
@@ -101,6 +147,7 @@ export const BookRenderer: React.FC<{
       observer.disconnect();
       clearTimeout(timeout);
       container.removeEventListener("load", check, true);
+      setInteractiveReady(true);
       onReady();
     };
     const check = () => {
@@ -129,23 +176,29 @@ export const BookRenderer: React.FC<{
     };
   }, [book.format, onReady, pageImages, ref]);
 
+  useEffect(() => {
+    if (!flipRequest || !interactiveReady || appliedFlipRef.current === flipRequest.nonce) return;
+    appliedFlipRef.current = flipRequest.nonce;
+    bookRef.current?.flipTo(flipRequest.page);
+  }, [flipRequest, interactiveReady]);
+
   return (
     <div ref={ref} className="h-full w-full min-h-0">
       {book.pdfBlob && !pdfUrl ? (
         <span className="sr-only" role="status">正在载入书籍</span>
       ) : pageSize ? (
         <InteractiveBook
+          ref={bookRef}
           className="reading-book"
           pages={bookPages}
           pdfUrl={pdfUrl}
           pageImages={pdfUrl ? undefined : pageImages}
-          page={pageIndex}
+          defaultPage={initialPage}
           onPageChange={onPageChange}
           bookTitle={book.title}
           design={design}
           defaultOpen
           showNavigation
-          enableKeyboard={false}
           openTilt={0}
           showOpenTiltControl
           loadingContent={<span className="sr-only" role="status">正在载入书籍</span>}
@@ -156,4 +209,3 @@ export const BookRenderer: React.FC<{
     </div>
   );
 }
-

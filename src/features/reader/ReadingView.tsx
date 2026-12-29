@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { readingLeafCount, type ReaderPage } from "@/domain/book";
 import { useReaderStore } from "@/store/readerStore";
@@ -25,16 +25,24 @@ function usePagePreload(pages: ReaderPage[], current: number) {
   }, [current, pages]);
 }
 
+/** Restore the saved leaf, except for progress too small to show even as 1%. */
+function savedLeaf(progress: number, pageCount: number): number {
+  if (!Number.isFinite(progress) || progress <= 0 || Math.round(progress * 100) < 1) return 0;
+  return Math.max(0, Math.min(pageCount - 1, Math.round(progress * pageCount)));
+}
+
 export const ReadingView: React.FC<{ origin: BookTransitionOrigin | null }> = ({ origin }) => {
-  const { activeBookId, library, closeBook, setProgress, toggleBookmark, settings, setSettings } = useReaderStore();
-  const book = library.find((b) => b.id === activeBookId);
+  const { activeBookId, library, sampleLibrary, closeBook, setProgress, toggleBookmark, settings, setSettings } = useReaderStore();
+  const book = library.find((b) => b.id === activeBookId) ?? sampleLibrary.find((b) => b.id === activeBookId);
   const bookId = book?.id;
   const pageCount = book ? readingLeafCount(book) : 0;
   const [currentPage, setCurrentPage] = useState(() =>
-    book ? Math.max(0, Math.min(pageCount - 1, Math.round(book.progress * pageCount))) : 0
+    book ? savedLeaf(book.progress, pageCount) : 0
   );
   const [panel, setPanel] = useState<"toc" | "bookmarks" | "settings" | null>(null);
   const [readerReady, setReaderReady] = useState(false);
+  const [flipRequest, setFlipRequest] = useState<{ page: number; nonce: number } | null>(null);
+  const flipSeq = useRef(0);
   const [flightComplete, setFlightComplete] = useState(false);
   const reducedMotion = useReducedMotion();
   const showPages = readerReady && (reducedMotion || flightComplete);
@@ -43,6 +51,13 @@ export const ReadingView: React.FC<{ origin: BookTransitionOrigin | null }> = ({
   const theme = themeMap[settings.theme];
   const togglePanel = (next: "toc" | "bookmarks" | "settings") => {
     setPanel((current) => (current === next ? null : next));
+  };
+  const jumpToPage = (page: number) => {
+    flipSeq.current += 1;
+    setFlipRequest({
+      page: Math.max(0, Math.min(pageCount - 1, Math.floor(page))),
+      nonce: flipSeq.current,
+    });
   };
 
   usePagePreload(book?.pages || [], currentPage);
@@ -56,17 +71,6 @@ export const ReadingView: React.FC<{ origin: BookTransitionOrigin | null }> = ({
     if (!bookId || pageCount === 0) return;
     setProgress(bookId, currentPage / pageCount);
   }, [currentPage, bookId, pageCount, setProgress]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!pageCount || !showPages) return;
-      if (e.target instanceof HTMLInputElement && e.target.type === "range") return;
-      if (e.key === "ArrowRight") setCurrentPage((p) => Math.min(p + 1, pageCount - 1));
-      if (e.key === "ArrowLeft") setCurrentPage((p) => Math.max(p - 1, 0));
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pageCount, showPages]);
 
   if (!book) return null;
 
@@ -104,7 +108,7 @@ export const ReadingView: React.FC<{ origin: BookTransitionOrigin | null }> = ({
                 {book.toc.map((item, idx) => (
                   <div
                     key={idx}
-                    onClick={() => setCurrentPage(item.pageIndex)}
+                    onClick={() => jumpToPage(item.pageIndex)}
                     className="py-1 cursor-pointer hover:text-amber-300"
                   >
                     {item.label}
@@ -120,7 +124,13 @@ export const ReadingView: React.FC<{ origin: BookTransitionOrigin | null }> = ({
               style={{ opacity: showPages ? 1 : 0, transition: reducedMotion ? "none" : "opacity .2s ease" }}
               inert={!showPages}
             >
-              <BookRenderer book={book} pageIndex={currentPage} onPageChange={setCurrentPage} onReady={onReaderReady} />
+              <BookRenderer
+                book={book}
+                pageIndex={currentPage}
+                onPageChange={setCurrentPage}
+                onReady={onReaderReady}
+                flipRequest={flipRequest}
+              />
             </div>
           </div>
 
@@ -166,7 +176,7 @@ export const ReadingView: React.FC<{ origin: BookTransitionOrigin | null }> = ({
                   book.bookmarks.map((p) => (
                     <div
                       key={p}
-                      onClick={() => setCurrentPage(p)}
+                      onClick={() => jumpToPage(p)}
                       className="py-1 cursor-pointer hover:text-amber-300"
                     >
                       Page {p + 1}
@@ -209,4 +219,3 @@ export const ReadingView: React.FC<{ origin: BookTransitionOrigin | null }> = ({
     </>
   );
 };
-

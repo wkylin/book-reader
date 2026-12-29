@@ -31,6 +31,11 @@ export function FormatSelect({ value, formats, onChange }: FormatSelectProps) {
     return () => document.removeEventListener("pointerdown", closeOutside);
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${listId}-${Math.min(activeIndex, options.length - 1)}`)?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, listId, open, options.length]);
+
   const show = () => {
     setActiveIndex(selectedIndex);
     setOpen(true);

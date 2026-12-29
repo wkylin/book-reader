@@ -49,9 +49,9 @@ export function BookFilePicker({ accept, disabled, onFile }: BookFilePickerProps
           chooseFile(file);
         }}
       />
-      <div className="book-file-picker__icon" aria-hidden="true"><FileUp size={22} /></div>
-      <div className="book-file-picker__title">将书放进书架</div>
-      <p className="book-file-picker__hint">拖入文件，或从设备中选择</p>
+      <div className="book-file-picker__icon" aria-hidden="true"><FileUp size={20} /></div>
+      <div className="book-file-picker__title">{dragging ? "松手，把它放进书房" : "将书放进书架"}</div>
+      <p className="book-file-picker__hint">{dragging ? "文件只保存在这台设备" : "拖入文件，或从设备中选择"}</p>
       <button type="button" className="book-file-picker__button" disabled={disabled} onClick={() => inputRef.current?.click()}>
         选择文件
       </button>

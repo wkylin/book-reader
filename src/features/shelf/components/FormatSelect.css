@@ -12,8 +12,8 @@
   justify-content: space-between;
   gap: 20px;
   width: 100%;
-  min-height: 39px;
-  padding: 9px 12px;
+  min-height: 34px;
+  padding: 6px 10px;
   border: 1px solid rgba(237, 240, 233, .22);
   border-radius: 5px;
   background: rgba(255, 255, 255, .04);
@@ -63,6 +63,10 @@
 
 @media (max-width: 440px) {
   .format-select { min-width: 118px; }
+}
+
+@media (max-height: 500px) {
+  .format-select-menu { max-height: min(200px, 25svh); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,3 @@
-.reading-book [class*="artworkImage--"]::after { background: none; }
-.reading-book [class*="artworkImage--"] img { object-fit: cover; object-position: center; }
 /* The component's narrow-screen page styles otherwise restore its default padding. */
 .reading-book [data-interactive-book-viewport] [class*="sheet--"] [data-book-media-layout="full"] { padding: 0; }
 

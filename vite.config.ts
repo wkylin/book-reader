@@ -45,6 +45,9 @@ export function extendCoverArtworkToBookJoint(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Relative asset URLs keep the build working on GitHub Pages project sites
+  // (https://<user>.github.io/book-reader/) as well as local preview servers.
+  base: './',
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',

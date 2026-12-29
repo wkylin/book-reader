@@ -1,9 +1,12 @@
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
-import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
 import type { ParsedBook } from "../domain/book";
 import { makeCover, titleFromFilename } from "./text";
 
-GlobalWorkerOptions.workerSrc = pdfWorker;
+// Let Vite serve/bundle the worker as a real module worker. Using a plain `?url`
+// asset keeps the raw node_modules path, which fails when Vite's dev transform
+// injects the HMR client into the worker and can break the fake-worker fallback.
+GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 export async function parsePdf(file: File): Promise<ParsedBook> {
   const data = new Uint8Array(await file.arrayBuffer());
@@ -35,14 +38,31 @@ export async function parsePdf(file: File): Promise<ParsedBook> {
   }
 }
 
+export async function renderPdfCover(file: Blob): Promise<string> {
+  const data = new Uint8Array(await file.arrayBuffer());
+  const task = getDocument({ data });
+  const pdf = await task.promise;
+  try {
+    return await renderCover(pdf);
+  } finally {
+    await pdf.cleanup().catch(() => {});
+    await task.destroy().catch(() => {});
+  }
+}
+
 async function renderCover(pdf: Awaited<ReturnType<typeof getDocument>["promise"]>): Promise<string> {
   const page = await pdf.getPage(1);
-  const viewport = page.getViewport({ scale: 0.6 });
+  // The cover is also used as the 3D hardcover texture by the reader, where it
+  // is shown well over 400 CSS pixels wide (and larger on HiDPI screens).
+  // Render it around 1024px wide instead of the old 0.6x (often ~250px) scale.
+  const baseViewport = page.getViewport({ scale: 1 });
+  const scale = Math.min(2.5, Math.max(1, 1024 / Math.max(1, baseViewport.width)));
+  const viewport = page.getViewport({ scale });
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.floor(viewport.width));
   canvas.height = Math.max(1, Math.floor(viewport.height));
   await page.render({ canvas, viewport }).promise;
-  const cover = canvas.toDataURL("image/jpeg", 0.84);
+  const cover = canvas.toDataURL("image/jpeg", 0.9);
   page.cleanup();
   return cover;
 }
