@@ -310,7 +310,6 @@ export const ShelfView: React.FC = React.memo(() => {
 
   const handleShelfPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
-    suppressShelfClickRef.current = false;
 
     shelfDragRef.current = {
       pointerId: event.pointerId,
@@ -668,6 +667,10 @@ export const ShelfView: React.FC = React.memo(() => {
                     aria-label={previewOpen ? "书架，已展开书本预览，左右拖动或使用左右方向键切换书本" : "书架，左右拖动或使用左右方向键切换书本"}
                     tabIndex={0}
                     onKeyDown={handleShelfKeyDown}
+                    onPointerDownCapture={(event) => {
+                      // The 3D cover handles its own pointer-down in the bubble phase.
+                      if (event.isPrimary && event.button === 0) suppressShelfClickRef.current = false;
+                    }}
                     onPointerDown={handleShelfPointerDown}
                     onPointerMove={handleShelfPointerMove}
                     onPointerUp={clearShelfDrag}
@@ -703,7 +706,7 @@ export const ShelfView: React.FC = React.memo(() => {
                   </div>
                   {controlsVisible && activeBook && activeAngle && (
                     <div className="shelf-3d-controls" role="group" aria-label="书本 3D 视角">
-                      <span className="shelf-3d-hint">拖动旋转 · 点封面阅读</span>
+                      <span className="shelf-3d-hint">横拖旋转 · 点封面阅读</span>
                       {SHELF_BOOK_VIEW_PRESETS.map((preset) => (
                         <button
                           key={preset.id}

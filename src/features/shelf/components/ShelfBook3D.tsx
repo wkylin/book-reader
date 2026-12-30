@@ -9,6 +9,7 @@ import { trackShelfCoverHitArea } from "./shelfCoverHitArea";
 import "./ShelfBook3D.css";
 
 const SHELF_BOOK_PAGES: BookPage[] = [{ pageNumber: 1, content: null }];
+const TOUCH_DRAG_SLOP = 8;
 
 export interface ShelfBook3DProps {
   book: ShelfBook;
@@ -32,6 +33,9 @@ export function ShelfBook3D({
   book, palette, width, height, spineWidth, angle, onOpenRequest, onRotation, onReadyChange,
 }: ShelfBook3DProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const coverTouch = useRef<{
+    x: number; y: number; intent: "pending" | "rotate" | "native";
+  } | null>(null);
   const [ready, setReady] = useState(false);
   const readyChangeRef = useRef(onReadyChange);
 
@@ -119,14 +123,41 @@ export function ShelfBook3D({
     event.stopPropagation();
   };
 
+  const startPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+    if (event.pointerType !== "touch") coverTouch.current = null;
+    else if (event.isPrimary) coverTouch.current = { x: event.clientX, y: event.clientY, intent: "pending" };
+    else if (coverTouch.current) coverTouch.current.intent = "native";
+  };
+
+  const filterTouchMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const touch = coverTouch.current;
+    if (event.pointerType !== "touch" || !touch) return;
+    const dx = Math.abs(event.clientX - touch.x);
+    const dy = Math.abs(event.clientY - touch.y);
+    if (touch.intent === "pending" && Math.max(dx, dy) >= TOUCH_DRAG_SLOP) {
+      touch.intent = dx > dy ? "rotate" : "native";
+    }
+    // Leave scrolling and pinching to the browser. Forward a deliberate
+    // horizontal drag to the book with its original pointer-down coordinates.
+    if (touch.intent !== "rotate") event.stopPropagation();
+  };
+
   return (
     <div
       ref={wrapperRef}
       className={`shelf-book-3d${ready ? " is-ready" : ""}`}
-      onPointerDown={stopPointer}
+      onPointerDown={startPointer}
+      onPointerMoveCapture={filterTouchMove}
       onPointerMove={stopPointer}
       onPointerUp={stopPointer}
       onPointerCancel={stopPointer}
+      onClickCapture={(event) => {
+        if (event.detail && coverTouch.current?.intent === "native") {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
       onClick={(event) => event.stopPropagation()}
     >
       <InteractiveBook

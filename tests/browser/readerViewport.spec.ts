@@ -53,14 +53,32 @@ for (const [device, viewport] of Object.entries({ desktop, phone })) {
 test.describe("zoomed comic", () => {
   test.use({ viewport: phone, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
 
-  test("the enlarged page can still be panned to its bottom right corner", async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await readSample(page, "云端邮局");
     await page.getByRole("button", { name: "设置", exact: true }).click();
     await page.getByRole("slider", { name: "缩放比例" }).press("End");
     await page.getByRole("button", { name: "关闭面板" }).click();
+    await expect.poll(async () => (await page.locator(paper).boundingBox())?.height ?? 0).toBeGreaterThan(phone.height);
+  });
+
+  test("a horizontal touch drag pans the enlarged artwork on the same page", async ({ page }) => {
+    const viewport = page.locator(".reader-book-viewport");
+    const touch = await page.context().newCDPSession(page);
+    const counter = page.locator('.reading-book [aria-live="polite"][aria-atomic="true"]');
+    const current = await counter.innerText();
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 250, y: 360 }] });
+    for (const x of [230, 205, 180, 155, 130]) {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: 360 }] });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touch.detach();
+    await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    await expect(counter).toHaveText(current);
+  });
+
+  test("the enlarged page can still be panned to its bottom right corner", async ({ page }) => {
     const viewport = page.locator(".reader-book-viewport");
     const spread = page.locator(paper);
-    await expect.poll(async () => (await spread.boundingBox())?.height ?? 0).toBeGreaterThan(phone.height);
     // Wheel input exercises the scroll owner used by the reader. Clipping everything
     // would also remove the empty range, but leave the enlarged artwork unreachable.
     await page.mouse.move(phone.width / 2, phone.height / 2);

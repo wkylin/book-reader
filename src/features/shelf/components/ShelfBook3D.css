@@ -23,7 +23,7 @@
 .shelf-book-3d.is-ready [data-book-cover-trigger] {
   pointer-events: none;
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
 }
 
 /* Clip the pointer surface while leaving the button's focus ring visible. */

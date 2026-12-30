@@ -65,6 +65,7 @@ export function ReadingView({ book, onReady, onClose, active }: {
   const [panel, setPanel] = useState<ReaderPanelKind | null>(null);
   const [pinDirectory, setPinDirectory] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [stageFocused, setStageFocused] = useState(false);
   const [scope, setScope] = useState<SettingsScope>(() =>
     Object.keys(book.readingSettings ?? {}).length ? "book" : "global"
   );
@@ -81,7 +82,7 @@ export function ReadingView({ book, onReady, onClose, active }: {
   const focusMode = settings.focusMode && !panel && !settingsOpen;
   const stageRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<InteractiveBookHandle>(null);
-  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const jumpSeq = useRef(0);
   const saved = getBookAnnotations(book);
   const paperPages = useBookmarkPages(stageRef, book.pages);
@@ -115,10 +116,11 @@ export function ReadingView({ book, onReady, onClose, active }: {
   }, []);
 
   useEffect(() => {
-    if (panel || !lastTriggerRef.current) return;
-    lastTriggerRef.current.focus({ preventScroll: true });
-    lastTriggerRef.current = null;
-  }, [panel]);
+    if (panel || !returnFocusRef.current) return;
+    const target = returnFocusRef.current;
+    (target.isConnected ? target : stageRef.current)?.focus({ preventScroll: true });
+    returnFocusRef.current = null;
+  }, [panel, jumpRequest]);
 
   const clearSelection = useCallback(() => {
     setSelection(null);
@@ -164,7 +166,7 @@ export function ReadingView({ book, onReady, onClose, active }: {
 
   const openEndpaperNotes = useCallback((trigger: HTMLButtonElement) => {
     clearSelection();
-    lastTriggerRef.current = trigger;
+    returnFocusRef.current = trigger;
     setNoteSelection(null);
     setBookmarkTab("note");
     setPanel("bookmarks");
@@ -176,7 +178,7 @@ export function ReadingView({ book, onReady, onClose, active }: {
       closePanel();
       return;
     }
-    lastTriggerRef.current = trigger;
+    returnFocusRef.current = trigger;
     setNoteSelection(null);
     if (next === "bookmarks") setBookmarkTab("bookmark");
     if (next === "settings") setScope(Object.keys(book.readingSettings ?? {}).length ? "book" : "global");
@@ -199,7 +201,10 @@ export function ReadingView({ book, onReady, onClose, active }: {
     setJumpRequest({ location: next, nonce: jumpSeq.current });
     onLocationChange(next);
     clearSelection();
-    if (!pinned) closePanel();
+    if (!pinned) {
+      returnFocusRef.current = stageRef.current;
+      closePanel();
+    }
   };
 
   const removeRecord = (id: string) => {
@@ -352,12 +357,16 @@ export function ReadingView({ book, onReady, onClose, active }: {
 
         <div className={`reader-body${pinned ? " is-directory-pinned" : ""}`}>
           <div className="reader-stage">
-            <div ref={stageRef} className="reader-stage-inner"
+            <div ref={stageRef} className="reader-stage-inner" role="region" aria-label="书页" tabIndex={0}
+              onFocusCapture={() => setStageFocused(true)}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setStageFocused(false);
+              }}
               inert={!!panel && !pinned}>
               <BookRenderer book={book} location={location} settings={settings} onLocationChange={onLocationChange}
                 onSettingsChange={changeSettings} onSettingsOpenChange={handleSettingsOpenChange}
                 onReady={onReady} jumpRequest={jumpRequest}
-                keyboardEnabled={active && !settingsOpen && (!panel || pinned) && !selection}
+                keyboardEnabled={active && stageFocused && !settingsOpen && (!panel || pinned) && !selection}
                 onTextSelection={onTextSelection} onOpenNotes={openEndpaperNotes}
                 bookRef={bookRef}
                 settingsExtra={
@@ -393,7 +402,7 @@ export function ReadingView({ book, onReady, onClose, active }: {
                   onAdd={saveRecord} onUpdate={(id, changes) => { updateAnnotation(book.id, id, changes); setNotice({ message: "已保存修改" }); }}
                   onRemove={removeRecord} />}
                 {panel === "settings" && <>
-                  <ReaderSettingsPanel book={book} settings={scope === "global" ? globalSettings : settings}
+                  <ReaderSettingsPanel book={book} mobile={mobile} settings={scope === "global" ? globalSettings : settings}
                     scope={scope} onScopeChange={setScope} onChange={changeSettings} onReset={resetPreference}
                     onFullscreen={() => void toggleFullscreen()} />
                   {fullscreen && <button type="button" className="reader-fullscreen-exit" onClick={() => void toggleFullscreen()}>

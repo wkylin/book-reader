@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, FileText, ListTree, Search, X } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { NumberStepper } from "@/components/NumberStepper";
@@ -262,12 +262,14 @@ export function ReaderNavigation({ book, location, onJump }: {
   const chapterProgress = currentPercent === 100 && !neighboringChapters.next ? 100 : Math.round(Math.max(0, Math.min(1,
     (locationPosition(book, target) - chapterStart) / Math.max(0.001, chapterEnd - chapterStart),
   )) * 100);
-  const [tab, setTab] = useState<"chapters" | "pages" | "search">(synthetic && fixed ? "pages" : "chapters");
+  const [tab, setTab] = useState<"chapters" | "pages" | "search">(entries.length ? "chapters" : "pages");
   const [search, setSearch] = useState("");
   const query = search.trim();
   const contentSearch = useContentSearch(book, pdf, tab === "search" ? query : "");
   const chapterMatches = query ? entries.filter((entry) => entry.label.toLocaleLowerCase().includes(query.toLocaleLowerCase())) : [];
   const [candidate, setCandidate] = useState<number | null>(null);
+  const rangeRef = useRef<HTMLInputElement>(null);
+  const rangeHintId = useId();
   const rangeIndex = candidate ?? target.index;
   const previewLocation = candidate === null ? target : { index: rangeIndex, offset: 0 };
   const previewChapter = entries[currentEntryIndex(book, entries, previewLocation)];
@@ -307,7 +309,9 @@ export function ReaderNavigation({ book, location, onJump }: {
           </div>
         )}
       </div>
-      <div className="reader-nav-ruler">
+      <div className="reader-nav-ruler" onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setCandidate(null);
+      }}>
         <div className="reader-nav-ruler-preview">
           {candidate !== null && <ReaderPagePreview book={book} location={previewLocation} className="reader-ruler-thumb" />}
           <div>
@@ -321,22 +325,42 @@ export function ReaderNavigation({ book, location, onJump }: {
           {count > 1 && chapterMarks.filter((_, index) => index % Math.max(1, Math.ceil(chapterMarks.length / 80)) === 0)
             .map((index) => <span key={index} className="reader-ruler-chapter" style={{ left: `${index / (count - 1) * 100}%` }} />)}
           {count > 1 && bookmarkMarks.map((index) => <span key={index} className="reader-ruler-bookmark" style={{ left: `${index / (count - 1) * 100}%` }} />)}
-          <input type="range" min={0} max={Math.max(0, count - 1)} value={rangeIndex} disabled={count < 2}
-            aria-label="阅读进度刻度" aria-valuetext={locationLabel(book, previewLocation)}
-            onChange={(event) => setCandidate(Number(event.target.value))}
+          <input ref={rangeRef} type="range" min={0} max={Math.max(0, count - 1)} value={rangeIndex} disabled={count < 2}
+            aria-label="阅读进度刻度" aria-valuetext={locationLabel(book, previewLocation)} aria-describedby={rangeHintId}
+            onChange={(event) => {
+              const index = event.currentTarget.valueAsNumber;
+              setCandidate(index === target.index ? null : index);
+            }}
             onPointerUp={(event) => commitRange(Number(event.currentTarget.value))}
             onPointerCancel={() => setCandidate(null)}
-            onKeyUp={(event) => { if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Enter"].includes(event.key)) commitRange(Number(event.currentTarget.value)); }} />
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commitRange(Number(event.currentTarget.value));
+              }
+            }} />
         </div>
-        <div className="reader-ruler-labels"><span>1</span><span>{count} {fixed ? "页" : "片段"}</span></div>
-        <div className="reader-nav-chapter-actions">
+        <span className="sr-only" id={rangeHintId}>方向键预览，按 Enter 跳至所选位置。</span>
+        <div className="reader-ruler-labels">
+          <span>1</span>
+          {candidate !== null && (
+            <button type="button" className="reader-ruler-commit" onClick={() => {
+              rangeRef.current?.focus({ preventScroll: true });
+              commitRange(candidate);
+            }}>
+              跳至此处 <kbd>Enter</kbd>
+            </button>
+          )}
+          <span>{count} {fixed ? "页" : "片段"}</span>
+        </div>
+        {(neighboringChapters.previous || neighboringChapters.next) && <div className="reader-nav-chapter-actions">
           <button type="button" disabled={!neighboringChapters.previous} onClick={() => neighboringChapters.previous && go(neighboringChapters.previous.location)}>
             <ChevronLeft size={16} /> 上一章
           </button>
           <button type="button" disabled={!neighboringChapters.next} onClick={() => neighboringChapters.next && go(neighboringChapters.next.location)}>
             下一章 <ChevronRight size={16} />
           </button>
-        </div>
+        </div>}
       </div>
 
       <label className="reader-nav-search">

@@ -13,6 +13,11 @@
   padding-top: 16px;
 }
 
+.reader-type-ranges {
+  display: grid;
+  gap: inherit;
+}
+
 .reader-setting-section h3 {
   font-size: 14px;
   font-weight: 650;
@@ -212,6 +217,37 @@
 }
 .reader-setting-reset { color: var(--reader-muted); }
 .reader-setting-action:hover, .reader-setting-reset:hover { border-color: var(--reader-accent); }
+
+@media (max-width: 700px) {
+  .reader-panel--settings .reader-settings-panel-content { gap: 14px; }
+  .reader-panel--settings .reader-setting-section { padding-top: 12px; gap: 10px; }
+  .reader-panel--settings .reader-setting-field {
+    display: block;
+    position: relative;
+    padding-inline-start: 64px;
+  }
+  .reader-panel--settings .reader-setting-field legend {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0;
+  }
+  .reader-panel--settings .reader-type-ranges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .reader-panel--settings .reader-setting-range input { min-width: 0; min-height: 40px; }
+  .reader-setting-disclosure { border-top: 1px solid var(--reader-border); }
+  .reader-setting-disclosure summary {
+    padding-block: 12px;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .reader-setting-disclosure summary:focus-visible {
+    outline: 2px solid var(--reader-accent);
+    outline-offset: 2px;
+  }
+  .reader-setting-disclosure > div { display: grid; gap: 10px; }
+}
 
 @media (max-width: 640px) {
   .reader-setting-segments button { min-height: 40px; }

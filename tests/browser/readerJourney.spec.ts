@@ -220,7 +220,7 @@ test("aria-hidden never covers the focused control while the journey changes pha
   await page.getByRole("textbox", { name: "搜索书名" }).fill("小王子");
   await selected(page).getByRole("button", { name: /^(阅读示例|阅读)$/ }).click();
   await expect(page.locator(".reading-book")).toHaveAttribute("data-book-view", "pages");
-  await expect(page.locator(".reader-shelf-back")).toBeFocused();
+  await expect(page.getByRole("region", { name: "书页", exact: true })).toBeFocused();
   await page.locator(".reader-shelf-back").click();
   await expect(page.locator(".book-journey")).toHaveCount(0);
   const violations = await page.evaluate(() => (window as Window & { __ariaHiddenFocusViolations?: string[] }).__ariaHiddenFocusViolations);

@@ -182,8 +182,26 @@
 
 .reader-ruler-labels {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   font-variant-numeric: tabular-nums;
+}
+
+.reader-ruler-commit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding-inline: 8px;
+  color: var(--reader-accent);
+  font-size: 12px;
+}
+
+.reader-ruler-commit kbd {
+  padding-inline: 4px;
+  border: 1px solid var(--reader-border);
+  border-radius: 3px;
+  font-size: 10px;
 }
 
 .reader-nav-chapter-actions {

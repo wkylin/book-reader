@@ -9,6 +9,52 @@ async function openBook(page: Page) {
   return page.getByRole("navigation", { name: "阅读工具" });
 }
 
+test("page shortcuts follow focus between the book, toolbar and directory", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const toolbar = await openBook(page);
+  const pages = page.getByRole("region", { name: "书页", exact: true });
+  const counter = pages.getByRole("progressbar", { name: "阅读进度" });
+  await expect(pages).toBeFocused();
+  const initial = await counter.getAttribute("aria-valuenow");
+  await page.keyboard.press("ArrowRight");
+  await expect(counter).not.toHaveAttribute("aria-valuenow", initial!);
+  const progress = await counter.getAttribute("aria-valuenow");
+
+  const directory = toolbar.getByRole("button", { name: "目录" });
+  await directory.focus();
+  await directory.press("ArrowRight");
+  await directory.press("Home");
+  await expect(pages.locator(".reading-book")).toHaveAttribute("data-book-view", "pages");
+  await expect(counter).toHaveAttribute("aria-valuenow", progress!);
+
+  await directory.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(directory).toBeFocused();
+  await directory.press("Enter");
+  await page.getByRole("button", { name: /写在最后/ }).click();
+  await expect(pages).toBeFocused();
+  await page.getByRole("button", { name: "返回刚才位置" }).click();
+  await expect(pages).toBeFocused();
+  await expect(counter).toHaveAttribute("aria-valuenow", progress!);
+});
+
+test("keyboard reading continues after an animated turn temporarily disables its button", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openBook(page);
+  const pages = page.getByRole("region", { name: "书页", exact: true });
+  await expect(pages).toBeFocused();
+  const next = pages.getByRole("button", { name: "下一页", exact: true });
+  const counter = pages.getByRole("progressbar", { name: "阅读进度" });
+  const first = await counter.getAttribute("aria-valuenow");
+  await next.press("Enter");
+  await expect(counter).not.toHaveAttribute("aria-valuenow", first!);
+  await expect(next).toBeFocused();
+  const second = await counter.getAttribute("aria-valuenow");
+  await page.keyboard.press("ArrowRight");
+  await expect(counter).not.toHaveAttribute("aria-valuenow", second!);
+});
+
 test("reading records can be reordered and Escape dismisses the sort menu before the panel", async ({ page }) => {
   const toolbar = await openBook(page);
   await page.getByRole("button", { name: "夹上左页书签" }).click();

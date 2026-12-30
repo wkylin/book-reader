@@ -250,6 +250,7 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
   keyboardEnabled, onTextSelection, onOpenNotes, bookRef: interactiveBookRef, settingsExtra,
 }) => {
   const { ref, size } = useElementSize<HTMLDivElement>();
+  const disabledTurnButton = useRef<HTMLButtonElement | null>(null);
   const localBookRef = useRef<InteractiveBookHandle>(null);
   const bookRef = interactiveBookRef ?? localBookRef;
   const appliedJump = useRef(0);
@@ -391,7 +392,13 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
   }, [jumpRequest, interactiveReady, book, bookRef, ref]);
 
   return (
-    <div ref={ref} className="reader-book-viewport" data-book-pan={panning ? "true" : undefined}>
+    <div ref={ref} className="reader-book-viewport" data-book-pan={panning ? "true" : undefined}
+      onBlurCapture={(event) => {
+        // The native page buttons temporarily disable themselves during a turn.
+        if (!event.relatedTarget && event.target instanceof HTMLButtonElement && event.target.disabled) {
+          disabledTurnButton.current = event.target;
+        }
+      }}>
       {book.pdfBlob && !pdfUrl ? (
         <span className="sr-only" role="status">正在载入书籍</span>
       ) : pageSize ? (
@@ -408,6 +415,18 @@ export const BookRenderer: React.FC<BookRendererProps> = ({
             pageImages={pdfUrl ? undefined : pageImages}
             readingLocation={position}
             onReadingLocationChange={handlePosition}
+            onFlipEnd={() => {
+              const button = disabledTurnButton.current;
+              disabledTurnButton.current = null;
+              if (!button) return;
+              requestAnimationFrame(() => {
+                if (!ref.current || ref.current.closest("[inert]") || !document.hasFocus() ||
+                    document.activeElement !== document.body) return;
+                const target = button.isConnected && !button.disabled ? button
+                  : ref.current.querySelector<HTMLElement>("[data-interactive-book]");
+                target?.focus({ preventScroll: true });
+              });
+            }}
             reducedMotion={settings.reducedMotion}
             bookTitle={book.title}
             publication={publication}

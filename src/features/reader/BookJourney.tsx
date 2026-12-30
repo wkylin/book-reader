@@ -111,7 +111,7 @@ export function BookJourney({ id, origin }: { id: string; origin: BookTransition
 
   useEffect(() => {
     if (ready && !returnFrame) {
-      const el = root.current?.querySelector<HTMLElement>(".reader-shelf-back, .reader-exit-focus");
+      const el = root.current?.querySelector<HTMLElement>(".reader-stage-inner");
       if (!document.activeElement || !root.current?.contains(document.activeElement) || document.activeElement === backButton.current) {
         el?.focus({ preventScroll: true });
       }

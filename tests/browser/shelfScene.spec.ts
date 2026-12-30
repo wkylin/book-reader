@@ -65,6 +65,50 @@ test("the selected shelf book opens as a rotatable 3D cover without disturbing t
 test.describe("touch shelf", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+  test("a swipe on the cover scrolls vertically or rotates horizontally", async ({ page }) => {
+    await page.goto("/");
+    // The sample shelf fits one viewport. Give it room to scroll so this
+    // exercises native browser scrolling as well as the book's rotation.
+    await page.addStyleTag({ content: "body { padding-bottom: 300px; }" });
+    const scene = page.locator(".shelf-book.is-active .shelf-book-3d.is-ready");
+    const surface = scene.locator("[data-book-preview-surface]");
+    const cover = scene.locator("[data-book-cover-trigger]");
+    await expect(cover).toBeVisible();
+    const initialYaw = await surface.evaluate((node) => getComputedStyle(node).getPropertyValue("--book-preview-yaw"));
+    const initialPitch = await surface.evaluate((node) => getComputedStyle(node).getPropertyValue("--book-preview-pitch"));
+    const session = await page.context().newCDPSession(page);
+
+    const swipe = async (dx: number, dy: number, target = cover) => {
+      const box = (await target.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 8; step += 1) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchMove", touchPoints: [{ x: x + dx * step / 8, y: y + dy * step / 8 }],
+        });
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+
+    await swipe(2, -80);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect(surface).toHaveCSS("--book-preview-pitch", initialPitch);
+    await expect(surface).toHaveCSS("--book-preview-yaw", initialYaw);
+    await cover.scrollIntoViewIfNeeded();
+    await swipe(68, 2);
+    await expect(surface).not.toHaveCSS("--book-preview-yaw", initialYaw);
+    await expect(page.locator(".book-journey")).toHaveCount(0);
+
+    // Swiping a neighboring spine browses the shelf. Its suppressed click
+    // must not eat the next intentional tap on the newly selected cover.
+    await swipe(-60, 0, page.locator(".shelf-book.is-active + .shelf-book .shelf-book-trigger"));
+    const detail = page.getByRole("region", { name: "当前选中的书" });
+    await expect(detail.getByRole("heading")).toHaveText("瓦尔登湖");
+    await cover.tap();
+    await expect(page.locator(".reader-toolbar-book strong")).toHaveText("瓦尔登湖");
+  });
+
   test("only the visible spine opens the book when viewed edge-on", async ({ page }) => {
     await page.goto("/");
     const controls = page.getByRole("group", { name: "书本 3D 视角" });
