@@ -20,6 +20,7 @@ import {
   shelfBookShape,
   shelfDragIndex,
   shelfScrollTarget,
+  type ShelfBookAngle,
   type ShelfGeometry,
   type ShelfBookViewPreset,
 } from "@/features/shelf/shelfGeometry";
@@ -180,15 +181,13 @@ export const ShelfView: React.FC = React.memo(() => {
     setSceneReadyId((current) => (ready ? bookId : current === bookId ? null : current));
   };
 
-  const handleSceneDragStart = () => {
-    if (!activeBook || !activeAngle) return;
+  const handleSceneRotation = useCallback((angle: ShelfBookAngle | null) => {
+    if (!activeBookId) return;
     setAngleOverride((current) => {
-      if (current?.bookId === activeBook.id) {
-        return current.preset === null ? current : { ...current, preset: null };
-      }
-      return { bookId: activeBook.id, preset: null, tilt: activeAngle.tilt, rotation: activeAngle.rotation };
+      if (angle) return { bookId: activeBookId, preset: null, ...angle };
+      return current?.bookId === activeBookId && current.preset ? { ...current, preset: null } : current;
     });
-  };
+  }, [activeBookId]);
 
   const applyAnglePreset = (preset: ShelfBookViewPreset) => {
     if (!activeBook) return;
@@ -691,7 +690,7 @@ export const ShelfView: React.FC = React.memo(() => {
                             previewOpen={previewOpen}
                             sceneAngle={active && activeSceneBookId === book.id && activeAngle ? activeAngle : undefined}
                             onReadActive={active ? openActiveBook : undefined}
-                            onSceneDragStart={active ? handleSceneDragStart : undefined}
+                            onSceneRotation={active ? handleSceneRotation : undefined}
                             onSceneReadyChange={active ? (ready) => handleSceneReadyChange(book.id, ready) : undefined}
                             onSelect={() => handleSelect(book.id)}
                             onPreview={openPreviewFromCard}

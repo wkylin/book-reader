@@ -20,7 +20,7 @@ interface ShelfBookCardProps {
   previewOpen: boolean;
   sceneAngle?: ShelfBookAngle;
   onReadActive?: () => void;
-  onSceneDragStart?: () => void;
+  onSceneRotation?: (angle: ShelfBookAngle | null) => void;
   onSceneReadyChange?: (ready: boolean) => void;
   onSelect: () => void;
   onPreview: () => void;
@@ -36,7 +36,7 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
   previewOpen,
   sceneAngle,
   onReadActive,
-  onSceneDragStart,
+  onSceneRotation,
   onSceneReadyChange,
   onSelect,
   onPreview,
@@ -128,7 +128,7 @@ export const ShelfBookCard: React.FC<ShelfBookCardProps> = ({
             spineWidth={geometry.spineWidth * shape.spineScale}
             angle={sceneAngle}
             onOpenRequest={() => { if (onReadActive) onReadActive(); else onPreview(); }}
-            onDragStart={onSceneDragStart}
+            onRotation={onSceneRotation}
             onReadyChange={onSceneReadyChange}
           />
         </React.Suspense>

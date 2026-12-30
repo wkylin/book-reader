@@ -1,6 +1,5 @@
-/* The selected shelf book's live 3D cover. It overlays the flat CSS volume and
-   only the page-sized cover trigger accepts pointer input, leaving the shelf's
-   own drag/scroll gestures available around the book. */
+/* Only the trigger clipped to the live book's outline accepts pointer input.
+   The surrounding shelf keeps its own drag and scroll gestures. */
 .shelf-book-3d {
   position: absolute;
   left: 50%;
@@ -22,9 +21,18 @@
 }
 
 .shelf-book-3d.is-ready [data-book-cover-trigger] {
-  pointer-events: auto;
+  pointer-events: none;
   cursor: grab;
   touch-action: none;
+}
+
+/* Clip the pointer surface while leaving the button's focus ring visible. */
+.shelf-book-3d.is-ready [data-book-cover-trigger]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--shelf-cover-outline, none);
+  pointer-events: auto;
 }
 
 .shelf-book-3d.is-ready [data-book-cover-trigger]:active {
